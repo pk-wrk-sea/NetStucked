@@ -32,6 +32,7 @@ public partial class PortTestViewModel : ObservableObject, IAsyncDisposable
     private bool _viewDirty;
     private long _lastViewRefresh;
     private bool _inputValid;
+    public IReadOnlyList<PortSnapshot> DiagnosticsSnapshot() => _service.Snapshot();
     public UserSettingsStore Store { get; }
     public StableObservableCollection<PortRow> Rows { get; } = [];
     public StableObservableCollection<PortSample> History { get; } = [];

@@ -41,10 +41,10 @@ internal static partial class Program
     private static async Task Official100Async(Application app,string output,int seconds)
     {
         var store=new UserSettingsStore(Path.Combine(output,"isolated-profile")); var dialogs=new QaDialogs { ConfirmGeneral=true };
-        var fixture=new Scale100Probe();
+        var fixture=new Scale100Probe();var tcpFixture=new OwnedScaleTcp();
         await using var provider=App.ConfigureServices(store,dialogs,services=>
         {
-            services.AddSingleton<IIcmpProbe>(fixture);services.AddSingleton<IDnsResolver,OwnedScaleDns>();services.AddSingleton<IDnsTestClient,OwnedScaleDnsTests>();
+            services.AddSingleton<ITcpProbe>(tcpFixture);services.AddSingleton<IIcmpProbe>(fixture);services.AddSingleton<IDnsResolver,OwnedScaleDns>();services.AddSingleton<IDnsTestClient,OwnedScaleDnsTests>();
             services.AddSingleton<IMacVendorLookup,QaMacLookup>();services.AddSingleton<IReleaseSource>(new ReleaseFixture());
         });
         var vm=provider.GetRequiredService<MainViewModel>();var window=provider.GetRequiredService<MainWindow>();window.DataContext=vm;app.MainWindow=window;window.Show();
@@ -75,6 +75,16 @@ internal static partial class Program
         var copy=Descendants<Button>(root).Single(b=>Equals(b.Content,"Copy display info"));copy.BringIntoView();await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         Require(copy.IsVisible&&copy.TranslatePoint(new Point(),root).Y<root.ActualHeight,"Settings actions scroll into view at small window and 150% app zoom");
         await Capture100(window,output,"Settings-small-150",600,440);vm.Appearance.UiZoomPercent=100;
+        vm.Port.TargetText="192.0.2.70 owned fixture";vm.Port.PortNumbers="443";
+        await vm.Port.StartCommand.ExecuteAsync(null);
+        await Until(()=>vm.Port.DiagnosticsSnapshot().Any(r=>r.Status=="Refused"));vm.Port.Refresh();
+        vm.NavigateCommand.Execute("Dashboard");vm.Operations.Refresh(true);
+        Require(vm.Operations.Attention.Any(r=>r.Tool=="Port Test"),"Dashboard shows an actual refused Port engine observation");
+        tcpFixture.Refused=false;
+        await Until(()=>vm.Port.DiagnosticsSnapshot().Any(r=>r.Status=="Connected"));
+        Require(vm.Port.Rows.Single().Data.Status=="Refused","Hidden Port presentation stays frozen in the regression setup");
+        vm.Operations.Refresh(true);Require(!vm.Operations.Attention.Any(r=>r.Tool=="Port Test"),"Dashboard removes a recovered Port endpoint while the Port page is hidden");
+        await vm.Port.StopForUpdateAsync();
         string hosts=string.Join('\n',Enumerable.Range(0,4096).Select(i=>$"10.200.{i/256}.{i%256} fixture-{i}"));
         vm.Dns.UseSystemResolvers=false;vm.Dns.ResolverText="127.0.0.1";vm.Dns.TargetText=string.Join('\n',Enumerable.Range(0,4096).Select(i=>$"owned{i}.example"));
         await vm.Dns.StartCommand.ExecuteAsync(null);Require(vm.Dns.Results.Count==4096,"DNS renders all 4096 owned fixture results through bounded UI batches");
@@ -110,6 +120,7 @@ internal static partial class Program
         Require(fixture.NativeCalls>0,"Actual Windows ICMP loopback succeeds separately from scale fixtures");
         vm.Trace.Target="127.0.0.1";await vm.Trace.StartCommand.ExecuteAsync(null);await Until(()=>vm.Trace.Engine.CompletedCycles>0);await vm.Trace.StopCommand.ExecuteAsync(null);
         Require(vm.Trace.Engine.Snapshot().Any(h=>h.Received>0),"Actual Windows loopback trace succeeds");
+        tcpFixture.Native=true;
         using (var farm = new LoopbackTcpFarm(2))
         {
             SetPortFarm(vm.Port, farm.Targets);
@@ -140,6 +151,18 @@ internal static partial class Program
     private sealed class OwnedScaleDnsTests : IDnsTestClient
     {
         public Task<DnsTestResult> QueryAsync(DnsTestRequest r,CancellationToken t)=>Task.FromResult(new DnsTestResult(DateTimeOffset.UtcNow,r.Name,r.Type.ToString(),r.Server.ToString(),"NOERROR",1,"Owned fixture",[],""));
+    }
+    private sealed class OwnedScaleTcp : ITcpProbe
+    {
+        public volatile bool Refused=true;public volatile bool Native;
+        private readonly TcpPortProbe _native=new();
+        public Task<TcpProbeResult> ConnectAsync(IPAddress address,int port,int timeout,int bytes,CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            if(!Native)return Task.FromResult(new TcpProbeResult(Refused?PortOutcome.Refused:PortOutcome.Connected,1,"Owned transition fixture"));
+            if(!IPAddress.IsLoopback(address))throw new InvalidOperationException("Native TCP QA is loopback only");
+            return _native.ConnectAsync(address,port,timeout,bytes,token);
+        }
     }
     private sealed class Scale100Probe : IIcmpProbe
     {

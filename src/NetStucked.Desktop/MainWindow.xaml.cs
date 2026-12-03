@@ -31,7 +31,7 @@ public partial class MainWindow : Window
         StateChanged += (_, _) => { if (WindowState != WindowState.Minimized) _lastVisibleState = WindowState; };
         PreviewKeyDown += (_, e) =>
         {
-            if (Keyboard.Modifiers != ModifierKeys.Control || DataContext is not MainViewModel vm) return;
+            if (Keyboard.Modifiers is not (ModifierKeys.Control or (ModifierKeys.Control | ModifierKeys.Shift)) || DataContext is not MainViewModel vm) return;
             if (e.Key is Key.OemPlus or Key.Add) vm.Appearance.ZoomInCommand.Execute(null);
             else if (e.Key is Key.OemMinus or Key.Subtract) vm.Appearance.ZoomOutCommand.Execute(null);
             else if (e.Key is Key.D0 or Key.NumPad0)
