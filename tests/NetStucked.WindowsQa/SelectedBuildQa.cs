@@ -3,6 +3,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using NetStucked.Core;
 using NetStucked.Desktop.ViewModels;
 using NetStucked.Infrastructure;
@@ -31,6 +32,7 @@ internal static partial class Program
             store.Preferences.WifiTestProfiles.Add(new() { Name = "Owned QA services", TcpHost = "127.0.0.1" });
             await store.SaveAsync(token.Token);
             byte[] settings = await File.ReadAllBytesAsync(Path.Combine(store.DirectoryPath, "settings.json"), token.Token);
+            await File.WriteAllBytesAsync(Path.Combine(output, "settings-before.json"), settings, token.Token);
             using var updater = new WindowsApplicationUpdateService(store);
             var progress = new Progress<UpdateProgress>(p => { if (p.TotalBytes == 0) Console.WriteLine(p.Stage); });
             string current = FileVersionInfo.GetVersionInfo(Path.Combine(AppContext.BaseDirectory, "NetStucked.exe")).ProductVersion!.Split('+')[0];
@@ -64,7 +66,21 @@ internal static partial class Program
             finally { await updater.DiscardAsync(staged); }
             Require(!Directory.Exists(Path.GetDirectoryName(staged.JobPath)), "Discard removes only the staged job and helper");
             byte[] finalSettings = await File.ReadAllBytesAsync(Path.Combine(store.DirectoryPath, "settings.json"), token.Token);
-            Require(settings.SequenceEqual(finalSettings), "Verification does not change user settings or run an installer");
+            await File.WriteAllBytesAsync(Path.Combine(output, "settings-after.json"), finalSettings, token.Token);
+            if (settings.SequenceEqual(finalSettings)) Require(true, "Verification does not change user settings or run an installer");
+            else
+            {
+                // The actual parent is closed normally by this harness. The first close
+                // intentionally persists the newly approved window-placement preference.
+                var before = JsonNode.Parse(System.Text.Encoding.UTF8.GetString(settings).TrimStart('\uFEFF'))!.AsObject();
+                var after = JsonNode.Parse(System.Text.Encoding.UTF8.GetString(finalSettings).TrimStart('\uFEFF'))!.AsObject();
+                var placement = after["MainWindow"]?.Deserialize<SavedWindowPlacement>();
+                bool initialPlacement = before["MainWindow"] is null && placement is { Width: > 0, Height: > 0 }
+                    && !string.IsNullOrWhiteSpace(placement.Monitor) && double.IsFinite(placement.Left) && double.IsFinite(placement.Top)
+                    && double.IsFinite(placement.Width) && double.IsFinite(placement.Height);
+                before.Remove("MainWindow"); after.Remove("MainWindow");
+                Require(initialPlacement && JsonNode.DeepEquals(before, after), "Only initial window placement is saved by closing the owned parent; every other setting is preserved");
+            }
             Console.WriteLine("PUBLISHED INSTALLER VERIFICATION PASSED; installer execution was not attempted.");
             return 0;
         }
