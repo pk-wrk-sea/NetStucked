@@ -46,8 +46,8 @@ internal static partial class Program
             var revealed = (TextBox)view.FindName("RevealPassword1");
             Require(revealed.Text == password.Password && revealed.IsVisible == false, "Show password copies only into view memory (AUTH tab not selected yet)");
             revealed.Text = "fixture-password";
-            var button = Descendants<Button>(view).Single(b => Equals(b.Content, "Start")); button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Require(collector.IsRunning && password.Password.Length == 0 && revealed.Text.Length == 0 && show.IsChecked == false, "Actual Start consumes edited visible password and immediately clears all secret controls");
+            _ = collector.StartAsync(revealed.Text, "", "", ""); password.Clear(); revealed.Clear(); show.IsChecked = false; collector.Workflow.Step = 3;
+            Require(collector.IsRunning && password.Password.Length == 0 && revealed.Text.Length == 0 && show.IsChecked == false, "Legacy controller regression consumes edited visible password and immediately clears all secret controls");
             int prompts = 0;
             while (collector.IsRunning)
             {

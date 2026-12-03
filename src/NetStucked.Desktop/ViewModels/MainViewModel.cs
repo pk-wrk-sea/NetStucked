@@ -80,7 +80,7 @@ public partial class MainViewModel : ObservableObject
         };
         PageSubtitle = page switch { "Live Ping" => "Ping multiple hosts or subnets and monitor response in real time", "Traceroute" => "Trace route hops and monitor path response in real time", "Port Test" => "Test TCP ports across hosts and subnets", "DNS Resolver" => "Look up selected DNS records through system or custom resolvers", "Subnet Calculator" => "Calculate IPv4 subnet ranges as you type", "MAC Checker" => "Look up registered vendors through MACVendors.com", "Updates" => "Manage application versions", "Settings" => "Appearance and application preferences", _ => "" };
         Ping.SetPresentationActive(ReferenceEquals(CurrentPage, Ping)); TraceWorkspace.SetPresentationActive(ReferenceEquals(CurrentPage, TraceWorkspace));
-        if (page == "Config Collector") PageSubtitle = "Collect read-only device configuration through verified SSH or explicitly enabled Telnet";
+        if (page == "Config Collector") PageSubtitle = "Import devices, verify Data / Ping / Auth, then collect read-only Cisco configurations";
         if (page == "Dashboard") PageSubtitle = "Coming soon";
         if (page == "CVE Checker | IPS") PageSubtitle = "Import VA reports and compare IPS signature coverage from Palo Alto and Check Point sources";
         Port.SetPresentationActive(ReferenceEquals(CurrentPage, Port));

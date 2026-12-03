@@ -1,5 +1,7 @@
 # Feature and navigation registry
 
+**2026-12-03 / 0.14.0 authorized Collector workflow:** the human approved implementing the reviewed Template → Data → Ping/Auth → Collection → Report design and publishing an updater release. Four Cisco profiles, Ping 4–10 and Parallel 1–8, exact domain usernames, SSH trust before login, command-free Auth checks, gated fresh-session collection and five-sheet reports are in scope. [Feature/acceptance](FEATURES_0.14.0.md), [actual QA and remaining gates](QA_0.14.0.md). Publication is pending exact-package/CI/public verification; no actual Setup or live vendor/AAA acceptance is claimed.
+
 **0.13.0 published (2026-11-09):** [source/assets, four Windows CI runs, exact public download/updater/helper checks and remaining acceptance](GITHUB_RELEASE_0.13.0_REPORT_2026-11-09.md). Existing tags/assets/data retained; no live-provider, physical-DPI or actual Setup PASS is inferred.
 
 **2026-11-09 / release authorized:** the current CVE Checker | IPS slice is assigned 0.13.0 under the explicit follow-up publication instruction. [Release scope](FEATURES_0.13.0.md), [QA](QA_0.13.0.md). Older local-only statements below describe the preceding implementation stage.

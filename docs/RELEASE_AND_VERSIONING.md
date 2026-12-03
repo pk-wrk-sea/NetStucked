@@ -1,5 +1,7 @@
 # Release and versioning register
 
+**0.14.0 release preparation:** explicit human authorization, 2026-12-03. `UpdateHelperPayload.Inspect` is shared by production `CopyHelperAsync` and the automated exact-candidate helper gate (`scripts/Test-HelperPayload.ps1`), called by local Publish and both Windows workflows. Root CollectorRuntime exclusion, link/path checks and 1,000 files / 1 GiB / 4,096 entries are retained. Publication still requires measured candidate counts, byte-verified isolated staging and public checks. [Scope](FEATURES_0.14.0.md) / [QA](QA_0.14.0.md).
+
 **2026-11-09 / GitHub Latest 0.13.0:** current central version and immutable tag identify CVE Checker | IPS and the approved desktop retirements. [Published source/assets, four Windows CI runs, public hashes and real updater/helper checks](GITHUB_RELEASE_0.13.0_REPORT_2026-11-09.md). All older release assets/tags remain unchanged. No Setup ran; 0.12.0/0.12.1 executing helpers still require the documented one-time manual Setup upgrade. Live-provider/manual acceptance is separate.
 
 **0.12.2 is published as GitHub Latest (2026-10-22).** [Immutable source/assets and actual updater evidence](GITHUB_RELEASE_0.12.2_REPORT_2026-10-22.md). 0.12.1 and older tags/assets are preserved. Old 0.12.0/0.12.1 helper code requires one manual Setup upgrade; no Setup executes in QA.

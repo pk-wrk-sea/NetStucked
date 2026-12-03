@@ -29,7 +29,7 @@ class Server(paramiko.ServerInterface):
     def check_auth_password(self, username, password):
         accept = password == "fixture-password" and username != "mfa-user"
         with LOCK:
-            AUDIT["auth"].append(dict(mode=self.mode, accepted=accept))
+            AUDIT["auth"].append(dict(mode=self.mode, accepted=accept, username=username))
         if username == "partial-user" and accept:
             return paramiko.AUTH_PARTIALLY_SUCCESSFUL
         return paramiko.AUTH_SUCCESSFUL if accept else paramiko.AUTH_FAILED

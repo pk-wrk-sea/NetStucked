@@ -85,26 +85,9 @@ public sealed class WindowsApplicationUpdateService(UserSettingsStore store) : I
     private static async Task CopyHelperAsync(string source, string destination, CancellationToken token)
     {
         UpdateFiles.NoLinks(source); UpdateFiles.NoLinks(destination); Directory.CreateDirectory(destination);
-        // Copy the app and its private .NET runtime so the helper survives replacement of Program Files.
-        var safeFiles = new List<string>(); var folders = new Queue<string>(); folders.Enqueue(source); int entries = 0;
-        while (folders.TryDequeue(out string? folder))
-            foreach (string entry in Directory.EnumerateFileSystemEntries(folder))
-            {
-                token.ThrowIfCancellationRequested(); UpdateFiles.NoLinks(entry);
-                if (++entries > 4096) throw new IOException("Application helper contains too many entries.");
-                if (Directory.Exists(entry))
-                {
-                    // --apply-update branches before desktop service initialization.
-                    // Its private .NET runtime is required; the Collector's Python
-                    // runtime is not. Check the root for links before excluding it,
-                    // and retain the existing bounds for every copied helper entry.
-                    if (UpdateFiles.SamePath(folder, source) && Path.GetFileName(entry).Equals("CollectorRuntime", StringComparison.OrdinalIgnoreCase)) continue;
-                    folders.Enqueue(entry);
-                }
-                else safeFiles.Add(entry);
-            }
-        var files = safeFiles.ToArray();
-        if (files.Length > 1000 || files.Sum(f => new FileInfo(f).Length) > 1024L * 1024 * 1024) throw new IOException("Application helper payload exceeds the copy limit.");
+        // The release gate calls this same production planner; limits and exclusions cannot drift.
+        var payload = UpdateHelperPayload.Inspect(source, token);
+        var files = payload.Files;
         foreach (string file in files)
         {
             token.ThrowIfCancellationRequested(); UpdateFiles.NoLinks(file);

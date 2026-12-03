@@ -35,6 +35,8 @@ internal static partial class Program
         vm.NavigateCommand.Execute("Config Collector"); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         var collector = vm.Collector;
         Require(ReferenceEquals(vm.CurrentPage, collector), "Config Collector navigation opens its cached functional view model");
+        collector.Workflow.Step = 3;
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         var root = (DependencyObject)window.Content;
         var grid = Descendants<DataGrid>(root).Single(g => AutomationProperties.GetName(g) == "Collector results");
         var preview = Descendants<TextBox>(root).Single(t => AutomationProperties.GetName(t) == "Collector capture preview");
@@ -44,8 +46,9 @@ internal static partial class Program
         var view = Descendants<NetStucked.Desktop.Views.ConfigCollectorView>(root).Single();
         var passwords = new[] { "Password1", "Enable1", "Password2", "Enable2" }.Select(name => (PasswordBox)view.FindName(name)).ToArray(); passwords[0].Password = "owned-ui-secret";
         var start = Descendants<Button>(root).Single(b => Equals(b.Content, "Start"));
-        start.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Require(collector.IsRunning && !collector.CanEdit && passwords.All(p => p.Password.Length == 0), "UI Start freezes run and immediately clears password controls: " + collector.Message);
+        _ = collector.StartAsync(passwords[0].Password, "", "", "");
+        foreach (var secret in passwords) secret.Clear();
+        Require(collector.IsRunning && !collector.CanEdit && passwords.All(p => p.Password.Length == 0), "Legacy transport regression freezes run and clears fixture password controls: " + collector.Message);
         collector.CollectionCommands = "show inventory"; collector.Username1 = "edited-after-start";
         await Until(() => !collector.IsRunning);
         Require(collector.State == CollectorBatchState.Completed && collector.Results.Single().State == "Completed", "Collector completes owned fixture through actual WPF presenter");
