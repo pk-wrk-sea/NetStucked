@@ -6,7 +6,7 @@ Candidate verification is in progress. Publication is not implied by a version n
 
 | Check | Result | Evidence / boundary |
 | --- | --- | --- |
-| Release build | PASS at recorded source revision | `artifacts-build-100.log`, no warnings/errors; repeat for final frozen source |
+| Release build | PASS at recorded source revision | `artifacts/official-100/source-build.log`, no warnings/errors; repeat for final frozen source |
 | Unit suite | PASS, 599 tests | `artifacts/official-100/unit-adapters.log`; includes legacy adapter sources now linked only to test projects |
 | 4,096-item boundary / queue workers / cancellation / preferences | PASS in unit suite | `tests/NetStucked.Tests/Official100Tests.cs` |
 | First WPF workflow / native loopback | PASS at initial candidate | `artifacts/official-100/qa-first.log`; 4,096 DNS/MAC fixture rows, trace queue cancellation/hops/export, virtualized Ping, actual ICMP Ping/Trace; not final payload acceptance |

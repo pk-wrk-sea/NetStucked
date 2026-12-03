@@ -1,6 +1,0 @@
-Test run for C:\Users\warakorn.s\.codex\worktrees\netstucked-100\tests\NetStucked.Tests\bin\Release\net10.0\NetStucked.Tests.dll (.NETCoreApp,Version=v10.0)
-A total of 1 test files matched the specified pattern.
-WARNING: Overwriting results file: C:\Users\warakorn.s\.codex\worktrees\netstucked-100\tests\NetStucked.Tests\TestResults\official-100.trx
-Results File: C:\Users\warakorn.s\.codex\worktrees\netstucked-100\tests\NetStucked.Tests\TestResults\official-100.trx
-
-Passed!  - Failed:     0, Passed:   599, Skipped:     0, Total:   599, Duration: 44 s - NetStucked.Tests.dll (net10.0)
