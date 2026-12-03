@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.14.0 — 2026-12-03
+
+- Add four-profile Collector Excel template/value-only CSV/XLSX import, source-row validation and explicit duplicate-IP review.
+- Add bounded Ping 4–10 / Parallel 1–8, exact domain usernames, SSH-trusted login-only verification, fresh Auth gates and explicit read-only collection.
+- Add five-sheet reports covering every original row, measurements, exclusions and actual collection evidence without credentials/config contents.
+- Share updater helper planning with an automated exact-candidate limits/staging gate. Retain installation identity, registered path, brand and per-user data.
+- Real vendor/AAA, physical DPI/accessibility and Setup acceptance remain NOT TESTED.
+
 ## 0.13.0 — 2026-11-09
 
 - Replace the desktop CVE & Upgrade Planner route with approved **CVE Checker | IPS**: bounded read-only XLSX/CSV import, sheet/header/column mapping, unique CVE lookup, Threat Vault Vulnerability Protection adapter, local Check Point IPS CSV snapshots, source-keyed cache, traceable signatures/freshness, grouping and fresh multi-sheet Excel reports.

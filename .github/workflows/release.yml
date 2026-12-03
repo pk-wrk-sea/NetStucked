@@ -140,10 +140,16 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           dotnet artifacts/release/qa-runtime/NetStucked.WindowsQa.dll --collector-banner-ssh-check artifacts/release/collector-banner-qa tests/fixtures/collector_cisco_lab_server.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify exact Collector import, Ping, auth-only worker and report
+        shell: pwsh
+        run: |
+          dotnet artifacts/release/qa-runtime/NetStucked.WindowsQa.dll --collector-workflow-check artifacts/release/collector-workflow-qa tests/fixtures/netmiko_devices.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Compile Inno Setup installer from the frozen package
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          & ./scripts/Test-HelperPayload.ps1 -PublishDirectory artifacts/release/publish
           $compiler = @('C:\Program Files (x86)\Inno Setup 6\ISCC.exe','C:\Program Files\Inno Setup 6\ISCC.exe') | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
           if (!$compiler) { $compiler = (Get-Command ISCC.exe -ErrorAction Stop).Source }
           $publish = (Resolve-Path artifacts/release/publish).Path
@@ -169,5 +175,7 @@ jobs:
             artifacts/release/collector-real-ctr-qa
             artifacts/release/netmiko-qa
             artifacts/release/collector-revision-qa
+            artifacts/release/collector-workflow-qa
             artifacts/release/installer-build.json
+            artifacts/helper-preflight
             artifacts/installer

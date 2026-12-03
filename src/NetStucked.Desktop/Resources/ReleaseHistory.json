@@ -1,5 +1,10 @@
 [
   {
+    "Version": "0.14.0",
+    "Date": "2026-12-03",
+    "Notes": "Collector Template / Data / Ping / Auth / Collection / Report. Four Cisco profiles; Ping 4–10 and Parallel 1–8; preserve DOMAIN\\user.name exactly. Explicit SSH trust and login-only verification precede gated fresh-session read-only collection. Five-sheet XLSX report retains skipped/error source rows and actual evidence. Shared production helper-payload release gate. Existing install identity/path and user data retained. Real vendor/AAA, physical DPI/accessibility and actual Setup remain NOT TESTED."
+  },
+  {
     "Version": "0.13.0",
     "Date": "2026-11-09",
     "Notes": "CVE Checker | IPS: import VA Excel/CSV, map source columns, compare Palo Alto Vulnerability Protection and local Check Point IPS CSV snapshots, inspect signatures/source freshness/raw rows and export traceable multi-sheet Excel. Protect explicitly saved Threat Vault keys in Windows Credential Manager; errors remain Unknown and Antivirus alone does not count as IPS coverage. Remove Monitoring, Topology Explorer, Inventory and URL Checker desktop routes; Dashboard is Coming soon. Preserve legacy data and disable Monitoring auto-resume. Catalog coverage does not confirm firewall enforcement, device applicability or exploit success. Live API/real SmartConsole, physical DPI/accessibility and actual Setup acceptance remain NOT TESTED."

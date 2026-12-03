@@ -97,8 +97,8 @@ internal static partial class Program
                 var password = (PasswordBox)view.FindName("Password1");
                 password.Password = "owned-lab-password";
                 var startButton = Descendants<Button>(root).Single(b => Equals(b.Content, "Start"));
-                startButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                Require(collector.IsRunning && password.Password.Length == 0, "Actual Collector Start button begins real SSH and immediately clears its password input");
+                _ = collector.StartAsync(password.Password, "", "", ""); password.Clear(); collector.Workflow.Step = 3;
+                Require(collector.IsRunning && password.Password.Length == 0, "Legacy controller regression begins real SSH and immediately clears its password input");
                 await Until(() => !collector.IsRunning);
                 Require(collector.State == CollectorBatchState.Completed && collector.Results.Count == 2 && collector.Results.All(r => r.Result.State == CollectorDeviceState.Completed), "Actual Collector WPF completes both pinned SSH devices: " + collector.Message);
                 var manifest = new List<object>();

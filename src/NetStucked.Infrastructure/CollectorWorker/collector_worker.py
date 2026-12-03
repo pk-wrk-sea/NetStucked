@@ -66,7 +66,7 @@ class VerifiedClient(paramiko.SSHClient):
 
 
 def main(request):
-    if request.get("schema") != 1 or request["protocol"] not in ("Ssh", "Telnet"):
+    if request.get("schema") != 1 or request["protocol"] not in ("Ssh", "Telnet") or request.get("mode", "collect") not in ("collect", "verify"):
         raise Failure("Transport")
     counters = dict(total=0, active=False, tail="", authenticated=False, telnet_username=False, telnet_password=False)
     client = None
@@ -158,6 +158,10 @@ def main(request):
         )
         connection.establish_connection()
         counters["authenticated"] = True
+        if request.get("mode") == "verify":
+            # Login only. No preparation, enable, show command, transcript or session retention.
+            emit("verified")
+            return
         emit("state", state="Preparing")
         # Avoid upstream cleanup commands on a preparation error; close owned
         # sockets in finally instead. Drivers still own session preparation.

@@ -10,6 +10,7 @@ $publishPath = if ($PublishDirectory) {
 } else { Join-Path $repoRoot 'artifacts\publish\win-x64' }
 & $Dotnet publish (Join-Path $repoRoot 'src\NetStucked.Desktop\NetStucked.Desktop.csproj') -c Release -r win-x64 --self-contained true -o $publishPath
 if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }
+& (Join-Path $PSScriptRoot 'Test-HelperPayload.ps1') -PublishDirectory $publishPath -Dotnet $Dotnet
 if ($CompileInstaller) {
     if (-not $Iscc) {
         $compiler = Get-Command ISCC.exe -ErrorAction SilentlyContinue

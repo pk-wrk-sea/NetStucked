@@ -1,5 +1,7 @@
 # A02 — Cisco Config Collector
 
+**2026-12-03 superseding scope:** the reviewed Collector import/preflight/report UI is explicitly approved for implementation and 0.14.0 publication. See [scope](../FEATURES_0.14.0.md) and [QA](../QA_0.14.0.md). This supersedes the named mockup gate only for this slice; broader historical DoD and real Cisco/manual acceptance remain open.
+
 **0.12.0 publication:** the named Collector/Inventory revision is implemented and published, and Terminal is retired. [Verification and remaining acceptance](../GITHUB_RELEASE_0.12.0_REPORT_2026-10-22.md). Broader historical DoD is not closed by owned software fixtures.
 
 **2026-10-22 superseding human scope:** [0.12.0](../FEATURES_0.12.0.md) moves Collector to bundled Netmiko, adds the supplied nullable component Inventory layout and retires the Terminal desktop feature. [Scoped QA](../QA_0.12.0.md); broad historical acceptance is not closed by software fixtures.

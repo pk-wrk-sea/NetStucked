@@ -76,6 +76,9 @@ public partial class App : Application
         services.AddSingleton<ITerminalHostTrust, TerminalHostTrust>();
         services.AddSingleton<ICollectorTransport, CollectorTransport>();
         services.AddSingleton<ICollectorSessionRunner, NetmikoCollectorSession>();
+        services.AddSingleton<ICollectorAuthProbe, NetmikoCollectorSession>();
+        services.AddSingleton<ICollectorPingProbe, CollectorPingProbe>();
+        services.AddSingleton<CollectorPreflight>();
         services.AddSingleton<ICollectorCaptureFactory, CollectorCaptureFactory>();
         services.AddSingleton<CollectorController>(); services.AddSingleton<ConfigCollectorViewModel>();
         services.AddSingleton<IEngineeringStore, EngineeringStore>(); services.AddSingleton<IEngineeringFiles, EngineeringFiles>();

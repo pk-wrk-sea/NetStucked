@@ -43,6 +43,11 @@ jobs:
           NETSTUCKED_QA_SSH_CTR: '1'
         run: dotnet tests/NetStucked.WindowsQa/bin/Release/net10.0-windows/NetStucked.WindowsQa.dll --collector-real-ui-check artifacts/collector-real-ctr-qa tests/fixtures/collector_cisco_lab_server.py
       - run: dotnet publish src/NetStucked.Desktop/NetStucked.Desktop.csproj -c Release -r win-x64 --self-contained true -o artifacts/publish/win-x64
+      - name: Verify exact candidate updater helper limits and isolated staging
+        shell: pwsh
+        run: ./scripts/Test-HelperPayload.ps1 -PublishDirectory artifacts/publish/win-x64
+      - name: Verify Collector import, native Ping, auth-only Python and report workflow
+        run: dotnet tests/NetStucked.WindowsQa/bin/Release/net10.0-windows/NetStucked.WindowsQa.dll --collector-workflow-check artifacts/collector-workflow-qa tests/fixtures/netmiko_devices.py
       - name: Verify native monitoring retirement and profile instance restoration
         run: dotnet tests/NetStucked.WindowsQa/bin/Release/net10.0-windows/NetStucked.WindowsQa.dll --native-monitor-check artifacts/native-monitor-qa artifacts/publish/win-x64/NetStucked.exe
       - uses: actions/upload-artifact@v4

@@ -6,10 +6,20 @@ using NetStucked.Core;
 namespace NetStucked.Infrastructure;
 
 /// <summary>One isolated, cancellation-owned worker per device; no secret argv, files or stderr forwarding.</summary>
-public sealed class NetmikoCollectorSession(ITerminalHostTrust trust) : ICollectorSessionRunner
+public sealed class NetmikoCollectorSession(ITerminalHostTrust trust) : ICollectorSessionRunner, ICollectorAuthProbe
 {
-    public async Task<CollectorSessionIdentity> RunAsync(CollectorRun run, CollectorTarget target, CollectorCredentials credentials,
+    public Task<CollectorSessionIdentity> RunAsync(CollectorRun run, CollectorTarget target, CollectorCredentials credentials,
         ICollectorCapture capture, List<CollectorCommandEvidence> commands, Action<CollectorDeviceState> state, CancellationToken token)
+        => ExecuteAsync(run, target, credentials, capture, commands, state, false, token);
+    public async Task VerifyAsync(CollectorOptions options, CollectorTarget target, CollectorCredentials credentials, CancellationToken token)
+    {
+        string profile = target.DeviceProfile.Length > 0 ? target.DeviceProfile : options.DeviceProfile;
+        var plan = new CollectorRun(options with { DeviceProfile = profile }, [target], CollectorCommands.Lines(CollectorCommands.Basic(profile)),
+            CollectorCommands.Lines(CollectorCommands.Collection(profile)), new Dictionary<string, string>(), credentials, target.AuthSlot == 2 ? credentials : null);
+        await ExecuteAsync(plan, target, credentials, null, [], _ => { }, true, token).ConfigureAwait(false);
+    }
+    private async Task<CollectorSessionIdentity> ExecuteAsync(CollectorRun run, CollectorTarget target, CollectorCredentials credentials,
+        ICollectorCapture? capture, List<CollectorCommandEvidence> commands, Action<CollectorDeviceState> state, bool authOnly, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         string runtime = Path.Combine(AppContext.BaseDirectory, "CollectorRuntime");
@@ -38,7 +48,7 @@ public sealed class NetmikoCollectorSession(ITerminalHostTrust trust) : ICollect
         {
             await process.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new
             {
-                schema = 1, protocol = run.Options.Protocol.ToString(), driver = CollectorCommands.NetmikoType(profile),
+                schema = 1, mode = authOnly ? "verify" : "collect", protocol = run.Options.Protocol.ToString(), driver = CollectorCommands.NetmikoType(profile),
                 host = target.Host, port = target.Port, username = credentials.Username, password = credentials.Password, enable = credentials.EnableSecret,
                 connectTimeout = run.Options.ConnectTimeoutSeconds, commandTimeout = run.Options.CommandTimeoutSeconds,
                 maxBytes = run.Options.MaxCaptureBytes, basic, commands = collection
@@ -61,6 +71,7 @@ public sealed class NetmikoCollectorSession(ITerminalHostTrust trust) : ICollect
                         identity = new(e.GetProperty("prompt").GetString()!, e.GetProperty("hostname").GetString()!, e.GetProperty("address").GetString()!);
                         break;
                     case "command":
+                        if (authOnly || capture is null) throw new InvalidDataException("Auth verification must not execute collection commands.");
                         string command = e.GetProperty("command").GetString()!;
                         if (active || next >= expected.Length || expected[next++] != command) throw new InvalidDataException("Invalid worker command sequence.");
                         active = true; var now = DateTimeOffset.UtcNow; commands.Add(new(command, now, now, false));
@@ -68,6 +79,7 @@ public sealed class NetmikoCollectorSession(ITerminalHostTrust trust) : ICollect
                         await capture.AppendAsync($"\n--- {command} ---\n", deadline.Token).ConfigureAwait(false);
                         break;
                     case "output":
+                        if (authOnly || capture is null) throw new InvalidDataException("Auth verification must not capture device output.");
                         if (!active) throw new InvalidDataException("Unexpected worker output.");
                         await capture.AppendAsync(e.GetProperty("text").GetString()!, deadline.Token).ConfigureAwait(false);
                         if (DateTimeOffset.UtcNow - lastPreview > TimeSpan.FromMilliseconds(200)) { lastPreview = DateTimeOffset.UtcNow; state(basic.Contains(commands[^1].Command) ? CollectorDeviceState.Preparing : CollectorDeviceState.Collecting); }
@@ -76,7 +88,10 @@ public sealed class NetmikoCollectorSession(ITerminalHostTrust trust) : ICollect
                         if (!active) throw new InvalidDataException("Unexpected command completion.");
                         commands[^1] = commands[^1] with { Finished = DateTimeOffset.UtcNow, Completed = true }; active = false;
                         break;
-                    case "done": complete = !active && next == expected.Length; break;
+                    case "verified":
+                        if (!authOnly || active || next != 0) throw new InvalidDataException("Unexpected auth verification event.");
+                        complete = true; break;
+                    case "done": complete = !authOnly && !active && next == expected.Length; break;
                     case "error":
                         var code = Enum.TryParse<CollectorFailure>(e.GetProperty("code").GetString(), out var failure) ? failure : CollectorFailure.Transport;
                         throw new CollectorException(code, SafeMessage(code));

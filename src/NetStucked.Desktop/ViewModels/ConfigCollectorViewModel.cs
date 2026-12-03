@@ -23,6 +23,7 @@ public partial class ConfigCollectorViewModel : ObservableObject, IAsyncDisposab
     private Guid? _runId;
     private bool _disposed;
     public ObservableCollection<CollectorRowViewModel> Results { get; } = [];
+    public CollectorWorkflowViewModel Workflow { get; }
     public IReadOnlyList<string> Profiles => CollectorCommands.Profiles;
     public ObservableCollection<TerminalKnownHost> KnownHosts { get; } = [];
     public string HostKeysMessage => "Saved keys are checked before login. Passwords are never stored.";
@@ -48,7 +49,17 @@ public partial class ConfigCollectorViewModel : ObservableObject, IAsyncDisposab
     [ObservableProperty] private string _message = "Paste authorized devices, choose a profile and enter AUTH1, then Start. New SSH keys require confirmation before login.";
     [ObservableProperty] private CollectorBatchState _state = CollectorBatchState.Idle;
     [ObservableProperty] private CollectorRowViewModel? _selectedRow;
-    public bool CanEdit => !IsRunning;
+    public bool CanEdit => !IsRunning && Workflow?.IsBusy != true;
+    public void NotifyWorkflowState() => OnPropertyChanged(nameof(CanEdit));
+    partial void OnConcurrencyChanged(int value) => Workflow?.Invalidate();
+    partial void OnConnectTimeoutChanged(int value) => Workflow?.Invalidate();
+    partial void OnCommandTimeoutChanged(int value) => Workflow?.Invalidate();
+    partial void OnUsername1Changed(string value) => Workflow?.CredentialsEdited();
+    partial void OnUsername2Changed(string value) => Workflow?.CredentialsEdited();
+    partial void OnUseAuth2Changed(bool value) => Workflow?.CredentialsEdited();
+    partial void OnOutputFolderChanged(string value) => Workflow?.Refresh();
+    partial void OnWriteTxtChanged(bool value) => Workflow?.Refresh();
+    partial void OnWriteJsonChanged(bool value) => Workflow?.Refresh();
     [RelayCommand] private void AnalysisCommands()
     {
         if (!CanEdit) return;
@@ -64,11 +75,12 @@ public partial class ConfigCollectorViewModel : ObservableObject, IAsyncDisposab
     partial void OnProfileChanged(string value) { BasicCommands = CollectorCommands.Basic(value); CollectionCommands = CollectorCommands.Collection(value); }
     partial void OnSelectedRowChanged(CollectorRowViewModel? value) { OnPropertyChanged(nameof(Preview)); OnPropertyChanged(nameof(SelectedFiles)); }
     partial void OnIsRunningChanged(bool value) => OnPropertyChanged(nameof(CanEdit));
-    public ConfigCollectorViewModel(CollectorController controller, IDesktopDialogs dialogs, UserSettingsStore? settings = null, ITerminalKnownHostStore? knownHosts = null)
+    public ConfigCollectorViewModel(CollectorController controller, IDesktopDialogs dialogs, UserSettingsStore? settings = null, ITerminalKnownHostStore? knownHosts = null, CollectorPreflight? preflight = null)
     {
         _controller = controller; _dialogs = dialogs; _settings = settings; _knownHosts = knownHosts;
+        Workflow = new(this, preflight);
         Username1 = settings?.Preferences.CollectorUsername1 ?? ""; Username2 = settings?.Preferences.CollectorUsername2 ?? "";
-        _presenter = new DispatcherTimer(TimeSpan.FromMilliseconds(100), DispatcherPriority.Background, (_, _) => Drain(), Dispatcher.CurrentDispatcher);
+        _presenter = new DispatcherTimer(TimeSpan.FromMilliseconds(100), DispatcherPriority.Background, (_, _) => { Drain(); Workflow.Tick(); }, Dispatcher.CurrentDispatcher);
         _presenter.Start();
     }
     [RelayCommand] private async Task SaveUsernamesAsync()
@@ -106,6 +118,11 @@ public partial class ConfigCollectorViewModel : ObservableObject, IAsyncDisposab
                 CollectorInputParser.ParsePins(HostPins), new(Username1, password1, enable1), UseAuth2 ? new(Username2, password2, enable2) : null);
         }
         catch (ArgumentException ex) { State = CollectorBatchState.Idle; Message = ex.Message; return; }
+        await ExecuteRunAsync(run);
+    }
+    internal async Task ExecuteRunAsync(CollectorRun run)
+    {
+        if (IsRunning || _disposed) return;
         _runId = run.Id; _pending.Clear(); Results.Clear();
         foreach (var target in run.Targets) Results.Add(new(new(run.Id, target, CollectorDeviceState.Queued, "Queued")));
         SelectedRow = Results[0]; IsRunning = true; State = CollectorBatchState.Running;
@@ -144,6 +161,8 @@ public partial class ConfigCollectorViewModel : ObservableObject, IAsyncDisposab
     }
     [RelayCommand] private async Task StopAsync()
     {
+        if (_cancel is not null) await _cancel.CancelAsync();
+        await Workflow.StopAsync();
         if (_cancel is null) return;
         State = CollectorBatchState.Cancelling; Message = "Cancelling; waiting for connections and capture cleanup…";
         await _cancel.CancelAsync(); if (_running is { } running) await running;
@@ -166,7 +185,7 @@ public partial class ConfigCollectorViewModel : ObservableObject, IAsyncDisposab
     public async ValueTask DisposeAsync()
     {
         if (_disposed) return; _disposed = true;
-        await StopAsync(); _presenter.Stop(); _pending.Clear();
+        await StopAsync(); Workflow.ForgetCredentials(); _presenter.Stop(); _pending.Clear();
     }
 }
 public partial class CollectorRowViewModel(CollectorResult result) : ObservableObject
