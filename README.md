@@ -1,6 +1,6 @@
 # NetStucked 1.0.0
 
-Windows x64 network diagnostics with C# / WPF / .NET 10. Version 1.0.0 is in release verification; publication is recorded separately after exact-package and public updater checks.
+Windows x64 network diagnostics with C# / WPF / .NET 10. Latest verified release: [NetStucked 1.0.0](https://github.com/pk-wrk-sea/NetStucked/releases/tag/v1.0.0). [Exact public assets, updater verification and remaining acceptance](docs/GITHUB_RELEASE_1.0.0_REPORT_2026-12-03.md).
 
 Active tools: Dashboard, Live Ping, Traceroute (manual sessions and bounded one-shot queue), TCP Port Test, Subnet Calculator, DNS Resolver, MAC Checker, Settings and Updates & Recovery. Config Collector and CVE Checker are retired. Their historical user data is preserved; Python/Netmiko, SSH transports and WebView2 are no longer bundled.
 

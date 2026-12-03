@@ -75,6 +75,8 @@ Current 176 tests PASS. Add only necessary regressions for discovered defects; u
 
 ## 16. Definition of Done
 
+- [x] Authorized 1.0.0 owned/native/exact-package release slice verified: 599 tests, 4,096-target 15-minute workload, public assets/updater/helper and generated cleanup. [Exact results and required remaining physical/remote/clean-machine acceptance](../GITHUB_RELEASE_1.0.0_REPORT_2026-12-03.md).
+
 - [x] Baseline Release build/176 tests and isolated captured 0.4.1 build/196 tests pass; subjects/evidence are recorded separately.
 - [x] Historical exact-package WPF/native/loopback and Inno compilation evidence is linked without being relabeled as manual acceptance.
 - [ ] Current-package longer soak and authorized remote-route acceptance are recorded.

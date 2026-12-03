@@ -74,6 +74,8 @@ Run current automated suite, relevant regression/fault/compatibility tests, exac
 
 ## 16. Definition of Done
 
+- [x] Authorized 1.0.0 owned/native/exact-package release slice verified: 599 tests, 4,096-target 15-minute workload, public assets/updater/helper and generated cleanup. [Exact results and required remaining physical/remote/clean-machine acceptance](../GITHUB_RELEASE_1.0.0_REPORT_2026-12-03.md).
+
 - [ ] Release scope/matrix and measurable acceptance criteria agreed.
 - [ ] Required automated/native/remote/manual checks pass or limitations explicitly accepted.
 - [ ] Publisher signing is implemented/verified, or any development-only unsigned status is explicitly scoped.
