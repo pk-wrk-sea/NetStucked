@@ -1,5 +1,7 @@
 # 0.14.0 verification
 
+**Final publication verified:** [0.14.0 is public and GitHub Latest](GITHUB_RELEASE_0.14.0_REPORT_2026-12-03.md). Exact-payload WPF/native/helper checks, all four required Windows CI runs, six anonymous asset downloads and actual 0.13.0 → 0.14.0 discovery/staging PASS. Helper: 490 files / 190,842,090 bytes / 510 entries. No Setup ran; user settings and the installed 0.13.0 process were retained. Earlier pending statements below are development history; actual machine/vendor/manual gates remain open.
+
 ## Executed development checks
 
 - PASS: Release solution build, zero warnings/errors, using the user-local .NET 10.0.402 SDK.

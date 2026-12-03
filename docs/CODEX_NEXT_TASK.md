@@ -1,5 +1,7 @@
 # Next Codex task
 
+**0.14.0 helper preflight delivered:** the shared production planner/gate and exact isolated staging pass at 490 files / 190,842,090 bytes / 510 entries. Local Publish and both Windows workflows run it; continue running it on every future candidate. [Verified publication](GITHUB_RELEASE_0.14.0_REPORT_2026-12-03.md). No new release or real-device/Setup authorization follows from this status record.
+
 **2026-12-03:** the previously requested helper-payload preflight is implemented in the authorized 0.14.0 Collector release work. Production and release gate share the exact planner; run the gate on each future release candidate. Publication and machine acceptance remain separate; see [QA](QA_0.14.0.md).
 
 **2026-10-20 / 0.11.0 published as GitHub Latest:** All current menus have functional existing-theme workflows, including actual Dashboard, stable-ID MA Inventory/Excel/audit, offline Cisco evidence/one-hop Topology and engineer-reviewed CVE/device change plans. [Scope](FEATURES_0.11.0.md), [review guide](QA_0.11.0.md), [immutable source/assets/CI and updater evidence](GITHUB_RELEASE_0.11.0_REPORT_2026-10-20.md). 462 tests, exact WPF/60s, engineering, SSH and native checks pass; both public direct downloads match frozen hashes. The first 0.11.0 updater catalog check passed; older/subsequent requests and installer staging were blocked by GitHub HTTP 403, not fixed by this version. Human/real-device/physical-DPI/accessibility/Setup gates remain open; broader historical milestone criteria and commercial On Hold status are retained.

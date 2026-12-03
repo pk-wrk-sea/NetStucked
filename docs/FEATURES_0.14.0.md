@@ -1,5 +1,7 @@
 # 0.14.0 — Collector template, preflight and reports
 
+**Published:** [0.14.0 GitHub Latest and immutable verification](GITHUB_RELEASE_0.14.0_REPORT_2026-12-03.md). Owned-fixture/exact-package/public updater checks pass; real vendor/AAA, physical DPI/accessibility and Setup acceptance remain separate.
+
 Human authorization: 2026-12-03, after reviewing the interactive mockup and flow chart: implement this feature and publish a new version for the updater. Commit/push, reviewed integration, immutable tag, exact Portable/Installer workflow, publication and anonymous download/updater verification are within that request. Preserve older public assets and installed/user data. Never execute Setup on the working machine.
 
 ## Approved slice
