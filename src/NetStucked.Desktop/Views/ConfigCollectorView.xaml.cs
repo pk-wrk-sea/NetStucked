@@ -13,6 +13,7 @@ public partial class ConfigCollectorView : UserControl
     {
         InitializeComponent();
         Unloaded += (_, _) => { ClearPasswords(); if (DataContext is ConfigCollectorViewModel vm) vm.Workflow.ForgetCredentials(); };
+        IsVisibleChanged += (_, _) => { if (!IsVisible) { ClearPasswords(); if (DataContext is ConfigCollectorViewModel vm) vm.Workflow.ForgetCredentials(); } };
         foreach (var p in new[] { Password1, Enable1, Password2, Enable2 }) p.PasswordChanged += (_, _) => SecretsEdited();
         foreach (var p in new[] { RevealPassword1, RevealEnable1, RevealPassword2, RevealEnable2 }) p.TextChanged += (_, _) => SecretsEdited();
     }

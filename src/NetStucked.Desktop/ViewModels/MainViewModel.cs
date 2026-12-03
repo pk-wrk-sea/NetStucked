@@ -62,6 +62,7 @@ public partial class MainViewModel : ObservableObject
     private void Navigate(string page)
     {
         if (SelectedPage == page || page is "Monitoring" or "Topology Explorer" or "Inventory" or "URL Checker" or "CVE & Upgrade Planner") return;
+        if (SelectedPage == "Config Collector") Collector.Workflow.ForgetCredentials();
         SelectedPage = page; PageTitle = page == "Updates" ? "Updates & Recovery" : page;
         CurrentPage = page switch
         {

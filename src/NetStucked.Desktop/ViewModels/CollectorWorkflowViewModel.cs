@@ -16,8 +16,10 @@ public partial class CollectorWorkflowViewModel : ObservableObject
     private CancellationTokenSource? _stop;
     private Task? _work;
     private CollectorCredentials? _auth1, _auth2;
+    private DateTimeOffset _credentialsExpireAt;
     private CollectorWorkflowReport? _frozenReport;
     private bool _loading;
+    private bool _forgetAfterWork;
     private string _source = Path.Combine(Path.GetTempPath(), "manual-collector-input.txt"), _hash = "Manual input";
     private DateTimeOffset _importedAt = DateTimeOffset.UtcNow;
     private Guid _reportId = Guid.NewGuid();
@@ -39,7 +41,8 @@ public partial class CollectorWorkflowViewModel : ObservableObject
     public bool CanPing => CanEdit && DataReady;
     private bool SettingsValid => PingCount is >= 4 and <= 10 && _owner.Concurrency is >= 1 and <= 8 && _owner.ConnectTimeout is >= 5 and <= 120 && _owner.CommandTimeout is >= 5 and <= 300 && Path.IsPathFullyQualified(_owner.OutputFolder) && (_owner.WriteTxt || _owner.WriteJson);
     public bool CanAuth => CanPing && SettingsValid && Rows.Any(r => r.Selected && PingPermits(r) && (r.Auth is null || r.Auth.State == "Expired"));
-    public bool CanStart => CanEdit && SettingsValid && DataReady && _auth1 is not null && Rows.Where(r => r.Selected).All(Ready);
+    public bool CanStart => CanEdit && SettingsValid && DataReady && _auth1 is not null && DateTimeOffset.UtcNow < _credentialsExpireAt && _auth1.Username == _owner.Username1
+        && (!Rows.Any(r => r.Selected && r.AuthSlot == "AUTH2") || _auth2?.Username == _owner.Username2) && Rows.Where(r => r.Selected).All(Ready);
     public string Detail => SelectedInput?.Detail ?? "Select a source row to inspect its validation and verification results.";
     public string SourceLabel => Path.GetFileName(_source);
     public CollectorWorkflowViewModel(ConfigCollectorViewModel owner, CollectorPreflight? preflight) { _owner = owner; _preflight = preflight; }
@@ -63,7 +66,7 @@ public partial class CollectorWorkflowViewModel : ObservableObject
     public void Tick()
     {
         if (IsBusy) return;
-        if (Rows.Any(r => r.Auth is { State: "Pass" } a && DateTimeOffset.UtcNow - a.CheckedAt >= TimeSpan.FromMinutes(5)))
+        if (_auth1 is not null && DateTimeOffset.UtcNow >= _credentialsExpireAt || Rows.Any(r => r.Auth is { State: "Pass" } a && DateTimeOffset.UtcNow - a.CheckedAt >= TimeSpan.FromMinutes(5)))
         {
             _auth1 = _auth2 = null; _frozenReport = null;
             foreach (var r in Rows.Where(r => r.Auth is { State: "Pass" })) r.SetAuth(r.Auth! with { State = "Expired", Detail = "Auth results expired; enter credentials and verify again." });
@@ -84,7 +87,11 @@ public partial class CollectorWorkflowViewModel : ObservableObject
         foreach (var r in Rows) r.SetAuth(null);
         Refresh();
     }
-    public void ForgetCredentials() { if (!IsBusy) CredentialsEdited(); }
+    public void ForgetCredentials()
+    {
+        _auth1 = _auth2 = null;
+        if (IsBusy) _forgetAfterWork = true; else CredentialsEdited();
+    }
     [RelayCommand(CanExecute = nameof(CanEdit))] private void ResetAuth() { CredentialsEdited(); Summary = "Auth reset. Enter credentials and explicitly Verify Auth; rejected credentials are never retried automatically."; }
     public async Task ImportAsync(string path)
     {
@@ -161,7 +168,7 @@ public partial class CollectorWorkflowViewModel : ObservableObject
             var options = Options();
             _ = new CollectorRun(options, inputs.Select(r => r.Target), [CollectorCommands.Basic(options.DeviceProfile)], CollectorCommands.Lines(CollectorCommands.Collection(options.DeviceProfile)), new Dictionary<string, string>(), a, b);
             // Changing credentials requires explicit reset; each selected slot receives at most one attempt.
-            _auth1 = a; _auth2 = b; _frozenReport = null;
+            _auth1 = a; _auth2 = b; _credentialsExpireAt = DateTimeOffset.UtcNow.AddMinutes(5); _frozenReport = null;
             await WorkAsync(token => _preflight.AuthAsync(inputs, options, a, b, p => System.Windows.Application.Current.Dispatcher.Invoke(() => { Rows.Single(r => r.SourceRow == p.SourceRow).SetAuth(p); Refresh(); }), token));
             Summary = "Auth verification finished; no collection commands were sent. Login success is not command permission. Select Ready rows, then Start.";
         }
@@ -191,7 +198,16 @@ public partial class CollectorWorkflowViewModel : ObservableObject
         catch (OperationCanceledException) { Summary = "Cancelled; completed observations retained, unattempted rows remain Not checked."; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException) { Summary = ex.Message; }
         catch (Exception ex) when (ex is not OutOfMemoryException) { Summary = "Operation could not complete. Check the workbook/runtime and settings; no credentials or device exception contents were logged."; }
-        finally { _work = null; _stop.Dispose(); _stop = null; IsBusy = false; }
+        finally
+        {
+            _work = null; _stop.Dispose(); _stop = null;
+            if (_forgetAfterWork)
+            {
+                _auth1 = _auth2 = null; _forgetAfterWork = false;
+                foreach (var row in Rows.Where(r => r.Auth is { State: "Pass" })) row.SetAuth(row.Auth! with { State = "Expired", Detail = "Waiting credentials were discarded on navigation; enter credentials and verify again." });
+            }
+            IsBusy = false;
+        }
     }
     public async Task StopAsync() { _auth1 = _auth2 = null; if (_stop is not null) { await _stop.CancelAsync(); if (_work is { } work) { try { await work; } catch (OperationCanceledException) { } } } }
     public Task TemplateAsync(string path) => WorkAsync(token => CollectorWorkbook.TemplateAsync(path, token));
@@ -216,7 +232,7 @@ public partial class CollectorInputRowViewModel : ObservableObject
     [ObservableProperty] private string _authSlot;
     [ObservableProperty] private string _description;
     public CollectorInputRowViewModel(CollectorInput input) { SourceRow = input.SourceRow; _label = input.Label; _address = input.Address; _profile = CollectorProfiles.Display(input.Profile) is { Length: > 0 } p ? p : input.Profile; _port = input.Port; _authSlot = input.AuthSlot; _description = input.Description; }
-    public CollectorInput Input => new(SourceRow, Label, Address, Profile, Port, AuthSlot, Description);
+    public CollectorInput Input => new(SourceRow, Label ?? "", Address ?? "", Profile ?? "", Port ?? "", AuthSlot ?? "", Description ?? "");
     public CollectorValidation? Validation { get; private set; }
     public CollectorPingObservation? Ping { get; private set; }
     public CollectorAuthObservation? Auth { get; private set; }

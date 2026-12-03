@@ -66,6 +66,8 @@ internal static partial class Program
                 var password = (PasswordBox)view.FindName("Password1"); password.Password = "fixture-password";
                 Descendants<Button>(view).Single(b => Equals(b.Content, "Verify Auth")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Require(flow.IsBusy && password.Password.Length == 0, "Actual Verify Auth button immediately clears view password controls");
+                var setup = Descendants<TabControl>(view).Single(t => AutomationProperties.GetName(t) == "Collector setup");
+                Require(!((TabItem)setup.Items[2]).IsEnabled, "AUTH/options cannot be edited while verification owns its immutable snapshot");
                 int prompts = 0;
                 while (flow.IsBusy)
                 {
@@ -87,6 +89,14 @@ internal static partial class Program
                 Require(!flow.CanStart, "Aged Auth evidence blocks Start even before the presentation timer ticks");
                 flow.Rows[0].SetAuth(freshAuth);
                 foreach (string theme in new[] { "Light", "Dark" }) { vm.Appearance.SelectedTheme = theme; Render(window, output, "Collector-preflight-" + theme, 1536, 1024, 1); Render(window, output, "Collector-preflight-narrow-" + theme, 1280, 800, 1); }
+                vm.NavigateCommand.Execute("Live Ping"); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                vm.NavigateCommand.Execute("Config Collector"); await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Require(!flow.CanStart && flow.Rows[0].Auth is null && flow.Rows[0].Ping is not null, "Navigation discards waiting credentials/Auth and preserves nonsecret Ping evidence");
+                view = Descendants<ConfigCollectorView>((DependencyObject)window.Content).Single();
+                password = (PasswordBox)view.FindName("Password1");
+                flow.Step = 1; await Dispatcher.Yield(DispatcherPriority.ApplicationIdle); password.Password = "fixture-password";
+                Descendants<Button>(view).Single(b => Equals(b.Content, "Verify Auth")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Until(() => !flow.IsBusy); Require(flow.CanStart, "Explicit re-verification restores readiness after navigation");
                 Descendants<Button>(view).Single(b => Equals(b.Content, "Start")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 await Until(() => !flow.IsBusy);
                 Require(collector.State == CollectorBatchState.Completed && collector.Results.Count == 1 && flow.Rows[0].Collection?.State == CollectorDeviceState.Completed, "Actual gated Start authenticates again and saves one selected device only: " + collector.Message);
@@ -94,7 +104,7 @@ internal static partial class Program
                 Require(workbook.Sheets.Length == 5 && workbook.Sheets.Skip(1).All(s => s.Rows.Length == 6), "Real five-sheet workbook preserves every source row, including skipped errors");
                 await server.StandardInput.WriteLineAsync("stats"); string stats = (await server.StandardOutput.ReadLineAsync(deadline.Token))!; await File.WriteAllTextAsync(Path.Combine(output, "ssh-audit.json"), stats);
                 using var after = JsonDocument.Parse(stats);
-                Require(after.RootElement.GetProperty("auth").GetArrayLength() == 2 && after.RootElement.GetProperty("commands").GetArrayLength() > 0, "Collection creates a fresh bounded authenticated session after preflight");
+                Require(after.RootElement.GetProperty("auth").GetArrayLength() == 3 && after.RootElement.GetProperty("commands").GetArrayLength() > 0, "Collection creates a fresh bounded authenticated session after both explicit preflight checks");
                 collector.Username1 = @"DOMAIN\new.user"; Require(!flow.CanStart && flow.Rows[0].Auth is null && flow.Rows[0].Ping is not null, "Editing username invalidates Auth but preserves actual Ping evidence");
                 flow.PingCount = 10; Require(!flow.CanStart && flow.Rows.All(r => r.Ping is null), "Changing Ping count invalidates stale preflight evidence");
                 Require(errors.Messages.Count == 0, "Actual Collector workflow has no binding errors: " + string.Join("; ", errors.Messages));
