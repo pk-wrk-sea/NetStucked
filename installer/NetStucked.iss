@@ -34,6 +34,19 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [InstallDelete]
 Type: filesandordirs; Name: "{app}\Resources\Terminal"
+Type: filesandordirs; Name: "{app}\CollectorRuntime"
+Type: files; Name: "{app}\Microsoft.Web.WebView2.*.dll"
+Type: files; Name: "{app}\runtimes\win-x64\native\WebView2Loader.dll"
+Type: files; Name: "{app}\runtimes\win-x86\native\WebView2Loader.dll"
+Type: files; Name: "{app}\runtimes\win-arm64\native\WebView2Loader.dll"
+Type: files; Name: "{app}\Tmds.Ssh.dll"
+Type: files; Name: "{app}\Renci.SshNet.dll"
+Type: files; Name: "{app}\Resources\ThirdParty\BouncyCastle-LICENSE.txt"
+Type: files; Name: "{app}\Resources\ThirdParty\CollectorRuntime.txt"
+Type: files; Name: "{app}\Resources\ThirdParty\SSH.NET-LICENSE.txt"
+Type: files; Name: "{app}\Resources\ThirdParty\Tmds.Ssh-LICENSE.txt"
+Type: files; Name: "{app}\Resources\ThirdParty\WebView2-LICENSE.txt"
+Type: files; Name: "{app}\Resources\ThirdParty\WebView2-NOTICE.txt"
 [Icons]
 Name: "{group}\NetStucked"; Filename: "{app}\NetStucked.exe"; IconFilename: "{app}\NetStucked.exe"; AppUserModelID: "NetStucked.Desktop"
 Name: "{autodesktop}\NetStucked"; Filename: "{app}\NetStucked.exe"; IconFilename: "{app}\NetStucked.exe"; AppUserModelID: "NetStucked.Desktop"; Tasks: desktopicon

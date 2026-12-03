@@ -35,7 +35,9 @@ internal static partial class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        if (args.FirstOrDefault() == "--official100-check") return RunOfficial100(args);
         if (args.FirstOrDefault() == "--helper-payload-check") return CheckHelperPayload(args);
+        if (args.FirstOrDefault() == "--window-ux-check") return RunWindowUx(args);
         if (args.FirstOrDefault() == "--ips-coverage-ui-check") return RunIpsCoverageQa(args);
         if (args.FirstOrDefault() == "--netmiko-check") return CheckNetmikoAsync(Path.GetFullPath(args[1]), Path.GetFullPath(args[2])).GetAwaiter().GetResult();
         if (args.FirstOrDefault() == "--collector-cisco-ssh-check") return CheckCollectorCiscoSshAsync(Path.GetFullPath(args[1]), Path.GetFullPath(args[2])).GetAwaiter().GetResult();
@@ -48,7 +50,6 @@ internal static partial class Program
         if (args.FirstOrDefault() == "--wan-metadata") return ReadWanMetadataAsync(args[1], Path.GetFullPath(args[2])).GetAwaiter().GetResult();
         if (args.FirstOrDefault() == "--verify-installer") return VerifyPublishedInstallerAsync(Path.GetFullPath(args[1])).GetAwaiter().GetResult();
         if (args.FirstOrDefault() == "--public-update-check") return CheckPublicUpdateAsync(Path.GetFullPath(args[1]), args[2], args[3]).GetAwaiter().GetResult();
-        if (args.FirstOrDefault() == "--palo-site-check") return CheckPaloSite(Path.GetFullPath(args[1]));
         if (args.FirstOrDefault() == "--native-monitor-check") return CheckNativeMonitoringAsync(Path.GetFullPath(args[1]), Path.GetFullPath(args[2])).GetAwaiter().GetResult();
         if (args.FirstOrDefault() == "--inventory-audit") return AuditInventoryAsync(args[1]).GetAwaiter().GetResult();
         bool inventoryPerformance = args.FirstOrDefault() == "--inventory-performance-check";

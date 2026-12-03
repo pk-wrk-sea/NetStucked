@@ -49,6 +49,7 @@ public static class ColumnLayout
     {
         var window = new Window { Title = "Visible columns", Width = 260, SizeToContent = SizeToContent.Height, MaxHeight = 650,
             Owner = Window.GetWindow(grid), WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false };
+        WindowWorkArea.LimitDialog(window);
         var panel = new StackPanel { Margin = new(16) };
         NetStucked.Desktop.Services.ThemeService.ApplyWindow(window);
         foreach (var column in grid.Columns.OrderBy(c => c.DisplayIndex))
@@ -58,9 +59,13 @@ public static class ColumnLayout
             checkbox.Click += (_, _) => { column.Visibility = checkbox.IsChecked == true ? Visibility.Visible : Visibility.Collapsed; GridTools.StretchLast(grid); Capture(grid); };
             panel.Children.Add(checkbox);
         }
-        var close = new Button { Content = "Done", IsDefault = true, Margin = new(0, 12, 0, 0) };
-        close.Click += (_, _) => window.Close(); panel.Children.Add(close);
-        window.Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var close = new Button { Content = "Done", IsDefault = true, Margin = new(16, 4, 16, 10) };
+        close.Click += (_, _) => window.Close();
+        var content = new DockPanel();
+        DockPanel.SetDock(close, Dock.Bottom);
+        content.Children.Add(close);
+        content.Children.Add(new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        window.Content = content;
         window.ShowDialog();
     }
 }

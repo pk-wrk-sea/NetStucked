@@ -1,5 +1,10 @@
 [
   {
+    "Version": "1.0.0",
+    "Date": "2026-12-03",
+    "Notes": "Network diagnostics release: retire Config Collector and CVE Checker desktop workflows; remove bundled Python/Netmiko, SSH transports and WebView2 from the application package. Accept 4,096-item Ping/Port/DNS/MAC inputs and a bounded one-shot Traceroute queue with up to five workers. Actual-state Dashboard; monitor-fitted window presets, 80-150% app zoom and compact tables; native Windows frame and responsive layout. Coalesced UI updates, debounced target validation and bounded diagnostic history. Preserve install identity/path/logo, existing user data and prior releases. Physical mixed-DPI/accessibility and clean-machine Setup acceptance remain separate."
+  },
+  {
     "Version": "0.14.0",
     "Date": "2026-12-03",
     "Notes": "Collector Template / Data / Ping / Auth / Collection / Report. Four Cisco profiles; Ping 4–10 and Parallel 1–8; preserve DOMAIN\\user.name exactly. Explicit SSH trust and login-only verification precede gated fresh-session read-only collection. Five-sheet XLSX report retains skipped/error source rows and actual evidence. Shared production helper-payload release gate. Existing install identity/path and user data retained. Real vendor/AAA, physical DPI/accessibility and actual Setup remain NOT TESTED."

@@ -20,7 +20,7 @@ public interface IHttpTestClient { Task<HttpTestResult> TestAsync(HttpTestReques
 
 public static class DiagnosticInput
 {
-    public const int MaxDnsQueries = 512;
+    public const int MaxDnsQueries = 16384;
     public static string DnsName(string text, DnsRecordType type)
     {
         text = text.Trim();

@@ -6,6 +6,7 @@ namespace NetStucked.Infrastructure;
 
 public sealed record ColumnPreference(string Key, int Order, double Width, bool Visible, bool Stretch = false);
 public sealed record PingTemplate(Guid Id, string Name, string Addresses);
+public sealed record SavedWindowPlacement(string Monitor, double Left, double Top, double Width, double Height, bool Maximized);
 public sealed class UserPreferences
 {
     public int SchemaVersion { get; set; } = 1;
@@ -23,6 +24,12 @@ public sealed class UserPreferences
     public string Theme { get; set; } = "Light";
     public string CollectorUsername1 { get; set; } = "";
     public string CollectorUsername2 { get; set; } = "";
+    public int UiZoomPercent { get; set; } = 100;
+    public string TableDensity { get; set; } = "Comfortable";
+    public string WindowPreset { get; set; } = "Auto · Fit work area";
+    public SavedWindowPlacement? MainWindow { get; set; }
+    public bool HideToTrayOnClose { get; set; } = true; // Existing schema-1 profiles used close-to-tray.
+    public bool TrayHintShown { get; set; }
     public bool SidebarExpanded { get; set; } = true;
     public Dictionary<string, string> HopDescriptions { get; set; } = new();
     public bool WanDescriptions { get; set; } = true;
@@ -50,7 +57,11 @@ public sealed class UserSettingsStore
         try
         {
             string path = Path.Combine(DirectoryPath, "settings.json");
-            if (!File.Exists(path)) return;
+            if (!File.Exists(path))
+            {
+                Preferences.HideToTrayOnClose = false;
+                return;
+            }
             if (new FileInfo(path).Length > 2_000_000) throw new InvalidDataException("Settings file exceeds 2 MB.");
             var loaded = JsonSerializer.Deserialize<UserPreferences>(File.ReadAllText(path));
             if (loaded is null || loaded.SchemaVersion != 1 || loaded.Ping is null || loaded.Trace is null ||
@@ -83,6 +94,9 @@ public sealed class UserSettingsStore
                 r.Results.Any(t => t is null || t.Service is null || t.Service.Length > 80 || t.Status is not ("PASS" or "FAIL" or "SKIPPED") || t.Message is null || t.Message.Length > 2048 || t.Target is null || t.Target.Length > 2048 || t.LatencyMs is { } ms && (!double.IsFinite(ms) || ms < 0))))
                 throw new InvalidDataException("Invalid saved Wi-Fi test results.");
             if (loaded.CollectorUsername1 is null || loaded.CollectorUsername2 is null || new[] { loaded.CollectorUsername1, loaded.CollectorUsername2 }.Any(s => s.Length > 256 || s.Any(char.IsControl))) throw new InvalidDataException("Invalid saved Collector usernames.");
+            if (loaded.UiZoomPercent is < 80 or > 150) loaded.UiZoomPercent = 100;
+            if (loaded.TableDensity is not ("Compact" or "Comfortable")) loaded.TableDensity = "Comfortable";
+            if (loaded.WindowPreset is not ("Auto · Fit work area" or "1024 × 768" or "1280 × 720" or "1366 × 768" or "1920 × 1080")) loaded.WindowPreset = "Auto · Fit work area";
             Preferences = loaded;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException or InvalidDataException)

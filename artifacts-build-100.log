@@ -1,0 +1,11 @@
+  NetStucked.Core -> C:\Users\warakorn.s\.codex\worktrees\netstucked-100\src\NetStucked.Core\bin\Release\net10.0\NetStucked.Core.dll
+  NetStucked.Infrastructure -> C:\Users\warakorn.s\.codex\worktrees\netstucked-100\src\NetStucked.Infrastructure\bin\Release\net10.0\NetStucked.Infrastructure.dll
+  NetStucked.Tests -> C:\Users\warakorn.s\.codex\worktrees\netstucked-100\tests\NetStucked.Tests\bin\Release\net10.0\NetStucked.Tests.dll
+  NetStucked.Desktop -> C:\Users\warakorn.s\.codex\worktrees\netstucked-100\src\NetStucked.Desktop\bin\Release\net10.0-windows\NetStucked.dll
+  NetStucked.WindowsQa -> C:\Users\warakorn.s\.codex\worktrees\netstucked-100\tests\NetStucked.WindowsQa\bin\Release\net10.0-windows\NetStucked.WindowsQa.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:06.19

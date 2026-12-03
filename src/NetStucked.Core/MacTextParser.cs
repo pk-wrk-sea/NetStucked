@@ -11,7 +11,7 @@ public static partial class MacTextParser
     private static partial Regex Candidate();
     public static IReadOnlyList<MacInputRow> Parse(string text)
     {
-        if (text.Length > 65536) throw new ArgumentException("Pasted text exceeds 64 KiB.");
+        if (text.Length > 1_000_000) throw new ArgumentException("Pasted text exceeds 1 MB.");
         var rows = new List<MacInputRow>(); int lineNumber = 0;
         foreach (string line in text.Replace("\r", "").Split('\n'))
         {
@@ -25,11 +25,11 @@ public static partial class MacTextParser
             foreach (Match match in matches)
             {
                 rows.Add(new(MacAddressParser.Parse(match.Value), mapping, lineNumber));
-                if (rows.Count > 512) throw new ArgumentException("Maximum 512 detected MAC rows per check.");
+                if (rows.Count > 4096) throw new ArgumentException("Maximum 4096 detected MAC rows per check.");
             }
         }
         if (rows.Count == 0) throw new ArgumentException("No supported MAC address was found in the pasted text.");
-        if (rows.Select(r => r.Mac.Address).Distinct().Count() > 128) throw new ArgumentException("Maximum 128 different MAC addresses per lookup.");
+        if (rows.Select(r => r.Mac.Address).Distinct().Count() > 4096) throw new ArgumentException("Maximum 4096 different MAC addresses per lookup.");
         return rows;
     }
     private static string? StrictIp(string text)

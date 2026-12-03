@@ -1,5 +1,7 @@
 # Next Codex task
 
+**2026-12-03 / 1.0.0 approved implementation, release verification in progress.** The human approved the focused diagnostics plan and Dashboard/Display mockup, Collector/CVE retirement, 4,096-item inputs and bounded trace queue, responsive window/zoom/density, performance work and scoped generated-file cleanup. Existing Windows UX changes are integrated in an isolated worktree. [Scope](FEATURES_1.0.0.md) · [actual QA and remaining gates](QA_1.0.0.md). Older publication statements below are historical; 1.0.0 is not yet reported published. Existing public assets and user data are retained.
+
 **0.14.0 helper preflight delivered:** the shared production planner/gate and exact isolated staging pass at 490 files / 190,842,090 bytes / 510 entries. Local Publish and both Windows workflows run it; continue running it on every future candidate. [Verified publication](GITHUB_RELEASE_0.14.0_REPORT_2026-12-03.md). No new release or real-device/Setup authorization follows from this status record.
 
 **2026-12-03:** the previously requested helper-payload preflight is implemented in the authorized 0.14.0 Collector release work. Production and release gate share the exact planner; run the gate on each future release candidate. Publication and machine acceptance remain separate; see [QA](QA_0.14.0.md).

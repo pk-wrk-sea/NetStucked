@@ -74,16 +74,9 @@ public partial class App : Application
         services.AddSingleton<ITerminalKnownHostStore, TerminalKnownHostStore>();
         services.AddSingleton<ITerminalHostKeyPrompt, TerminalHostKeyPrompt>();
         services.AddSingleton<ITerminalHostTrust, TerminalHostTrust>();
-        services.AddSingleton<ICollectorTransport, CollectorTransport>();
-        services.AddSingleton<ICollectorSessionRunner, NetmikoCollectorSession>();
-        services.AddSingleton<ICollectorAuthProbe, NetmikoCollectorSession>();
-        services.AddSingleton<ICollectorPingProbe, CollectorPingProbe>();
-        services.AddSingleton<CollectorPreflight>();
-        services.AddSingleton<ICollectorCaptureFactory, CollectorCaptureFactory>();
-        services.AddSingleton<CollectorController>(); services.AddSingleton<ConfigCollectorViewModel>();
         services.AddSingleton<IEngineeringStore, EngineeringStore>(); services.AddSingleton<IEngineeringFiles, EngineeringFiles>();
         services.AddSingleton<IAdvisoryLookup, AdvisoryLookup>(); services.AddSingleton<EngineeringContext>();
-        services.AddSingleton<InventoryViewModel>(); services.AddSingleton<TopologyViewModel>(); services.AddSingleton<AdvisoryPlannerViewModel>(); services.AddSingleton<DashboardViewModel>();
+        services.AddSingleton<InventoryViewModel>(); services.AddSingleton<TopologyViewModel>(); services.AddSingleton<AdvisoryPlannerViewModel>();
         // Retired workflows stay cold; legacy data/adapters remain available for offline recovery QA.
         services.AddSingleton(sp => new Lazy<EngineeringContext>(sp.GetRequiredService<EngineeringContext>));
         services.AddSingleton(sp => new Lazy<MonitoringViewModel>(sp.GetRequiredService<MonitoringViewModel>));
@@ -92,9 +85,8 @@ public partial class App : Application
         services.AddSingleton(sp => new Lazy<InventoryViewModel>(sp.GetRequiredService<InventoryViewModel>));
         services.AddSingleton(sp => new Lazy<TopologyViewModel>(sp.GetRequiredService<TopologyViewModel>));
         services.AddSingleton(sp => new Lazy<AdvisoryPlannerViewModel>(sp.GetRequiredService<AdvisoryPlannerViewModel>));
-        services.AddSingleton<IIpsProviderFactory, ThreatVaultProviderFactory>();
-        services.AddSingleton<IIpsCoverageCache>(new IpsCoverageCache(System.IO.Path.Combine(store.DirectoryPath, "ips-coverage-cache")));
-        services.AddSingleton<IpsCoverageViewModel>();
+        services.AddSingleton(sp => new Lazy<IpsCoverageViewModel>(sp.GetRequiredService<IpsCoverageViewModel>));
+        services.AddSingleton(sp => new Lazy<ConfigCollectorViewModel>(sp.GetRequiredService<ConfigCollectorViewModel>));
         services.AddSingleton<DnsResolverViewModel>(); services.AddSingleton<SubnetCalculatorViewModel>();
         services.AddSingleton<MacCheckerViewModel>(); services.AddSingleton<UrlCheckerViewModel>();
         services.AddSingleton<MultiTargetPortService>();

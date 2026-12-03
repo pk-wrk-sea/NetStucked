@@ -12,7 +12,7 @@ public sealed record ProbeSettings
     public int TimeoutMs { get; init; } = 2000;
     public int PacketSize { get; init; } = 32;
     public int Concurrency { get; init; } = 32;
-    public int MaxTargets { get; init; } = 1024;
+    public int MaxTargets { get; init; } = 4096;
     public int FailureThreshold { get; init; } = 3;
     public double WarningRttMs { get; init; } = 100;
     public double WarningLossPercent { get; init; } = 5;

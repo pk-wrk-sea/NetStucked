@@ -1,4 +1,16 @@
-# NetStucked 0.12.2
+# NetStucked 1.0.0
+
+Windows x64 network diagnostics with C# / WPF / .NET 10. Version 1.0.0 is in release verification; publication is recorded separately after exact-package and public updater checks.
+
+Active tools: Dashboard, Live Ping, Traceroute (manual sessions and bounded one-shot queue), TCP Port Test, Subnet Calculator, DNS Resolver, MAC Checker, Settings and Updates & Recovery. Config Collector and CVE Checker are retired. Their historical user data is preserved; Python/Netmiko, SSH transports and WebView2 are no longer bundled.
+
+Lists accept up to 4,096 entries. Rate, concurrency and expanded-check limits are separate: large lists do not mean simultaneous probes to every entry. Dashboard only summarizes explicitly started work; ICMP silence does not prove a service outage. Display settings include monitor-fitted window sizes, 80–150% app zoom and table density.
+
+[1.0.0 scope](docs/FEATURES_1.0.0.md) · [verification and limitations](docs/QA_1.0.0.md) · [GitHub releases](https://github.com/pk-wrk-sea/NetStucked/releases)
+
+## Historical release notes
+
+# 0.12.2 history
 
 Latest verified release: [0.12.2](https://github.com/pk-wrk-sea/NetStucked/releases/tag/v0.12.2). Inventory import/search/scroll and audit/Brand corrections, plus bounded restart-helper compatibility for the bundled Netmiko runtime. [Measured verification and limits](docs/GITHUB_RELEASE_0.12.2_REPORT_2026-10-22.md).
 

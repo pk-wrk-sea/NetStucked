@@ -4,7 +4,7 @@ namespace NetStucked.Core;
 
 public static class PortScanPlanner
 {
-    public const int MaxHosts = 1024, MaxPorts = 64, DefaultChecks = 4096, MaxChecks = 16384;
+    public const int MaxHosts = 4096, MaxPorts = 64, DefaultChecks = 4096, MaxChecks = 16384;
     public static readonly IReadOnlyDictionary<string, string> StandardTemplates = new Dictionary<string, string>
     {
         ["Standard TCP ports"] = "21,22,25,53,80,110,143,443,445,3389",
