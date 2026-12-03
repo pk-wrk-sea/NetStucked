@@ -78,13 +78,24 @@ public sealed partial class WpfDialogService : IDesktopDialogs
         var window = new Window { Title = title, Width = 460, SizeToContent = SizeToContent.Height, MaxHeight = 700, Owner = Application.Current.MainWindow,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false };
         ThemeService.ApplyWindow(window);
+        Behaviors.WindowWorkArea.LimitDialog(window);
         var panel = new StackPanel { Margin = new(20) }; panel.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap });
         var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new(0, 18, 0, 0) };
         var ok = new Button { Content = confirm ? "Confirm" : "OK", MinWidth = 80, IsDefault = !confirm };
         ok.Click += (_, _) => window.DialogResult = true; actions.Children.Add(ok);
         if (confirm) actions.Children.Add(new Button { Content = "Cancel", MinWidth = 80, IsCancel = true, IsDefault = true, Margin = new(8, 0, 0, 0) });
-        panel.Children.Add(actions); window.Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        window.Content = DialogContent(panel, actions);
         return window.ShowDialog() == true;
+    }
+
+    private static DockPanel DialogContent(Panel body, Panel actions)
+    {
+        actions.Margin = new Thickness(12, 4, 20, 12);
+        DockPanel.SetDock(actions, Dock.Bottom);
+        var content = new DockPanel();
+        content.Children.Add(actions);
+        content.Children.Add(new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        return content;
     }
 
     public ProbeSettings? EditPingSettings(ProbeSettings settings)
@@ -134,6 +145,7 @@ public sealed partial class WpfDialogService : IDesktopDialogs
         var window = new Window { Title = title, Width = 440, SizeToContent = SizeToContent.Height, MaxHeight = 760,
             Owner = Application.Current.MainWindow, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false };
         ThemeService.ApplyWindow(window);
+        Behaviors.WindowWorkArea.LimitDialog(window);
         var panel = new StackPanel { Margin = new(20) };
         var editors = new List<TextBox>();
         foreach (var (label, value) in fields)
@@ -157,8 +169,8 @@ public sealed partial class WpfDialogService : IDesktopDialogs
             try { accept(editors.Select(e => e.Text).ToArray()); window.DialogResult = true; }
             catch (Exception ex) when (ex is FormatException or OverflowException or ArgumentException) { error.Text = ex.Message; }
         };
-        actions.Children.Add(save); actions.Children.Add(cancel); panel.Children.Add(actions);
-        window.Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        actions.Children.Add(save); actions.Children.Add(cancel);
+        window.Content = DialogContent(panel, actions);
         window.ShowDialog();
     }
 }

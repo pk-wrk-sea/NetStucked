@@ -46,7 +46,7 @@ public sealed class MacVendorLookup : IMacVendorLookup, IDisposable
                 string vendor = new UTF8Encoding(false, true).GetString(bytes, 0, length).Trim();
                 if (vendor.Length is 0 or > 512 || vendor.Any(char.IsControl) || vendor.StartsWith('<') || vendor.StartsWith('{')) return Result("API error", null, "Unexpected vendor response.");
                 var result = Result("Found", vendor, "MACVendors.com · manufacturer registration; not proof of device identity");
-                if (_cache.Count >= 512) _cache.Remove(_cache.MinBy(entry => entry.Value.Time).Key);
+                if (_cache.Count >= 4096) _cache.Remove(_cache.MinBy(entry => entry.Value.Time).Key);
                 _cache[address.Address] = result;
                 return result;
             }

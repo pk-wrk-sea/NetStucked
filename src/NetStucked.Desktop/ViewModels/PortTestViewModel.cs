@@ -32,8 +32,9 @@ public partial class PortTestViewModel : ObservableObject, IAsyncDisposable
     private bool _viewDirty;
     private long _lastViewRefresh;
     private bool _inputValid;
+    public IReadOnlyList<PortSnapshot> DiagnosticsSnapshot() => _service.Snapshot();
     public UserSettingsStore Store { get; }
-    public ObservableCollection<PortRow> Rows { get; } = [];
+    public StableObservableCollection<PortRow> Rows { get; } = [];
     public StableObservableCollection<PortSample> History { get; } = [];
     public ObservableCollection<PortTemplateEntry> Templates { get; } = [];
     [ObservableProperty] private PortTemplateEntry? _selectedTemplate;
@@ -254,12 +255,15 @@ public partial class PortTestViewModel : ObservableObject, IAsyncDisposable
         var update = _service.ReadUpdates(_session, _revision);
         if (update.Reset)
         {
-            _pending.Clear(); _rowLookup.Clear(); _dnsErrors.Clear(); Rows.Clear(); SelectedRow = null; History.Clear(); _historyRow = null; _historySequence = -1;
+            _pending.Clear(); _rowLookup.Clear(); _dnsErrors.Clear(); SelectedRow = null; History.Clear(); _historyRow = null; _historySequence = -1;
+            var initial = update.Rows.Select(data => new PortRow(data)).ToArray();
+            foreach (var row in initial) { _rowLookup[row.Data.Number] = row; _service.ReportUiApplied(row.Data); }
+            Rows.ReplaceAll(initial); _viewDirty = true;
         }
         _session = update.SessionId; _revision = update.Revision;
         foreach (var data in update.Rows)
         {
-            _pending[data.Number] = data;
+            if (!update.Reset) _pending[data.Number] = data;
             if (data.Status == "DNS error") _dnsErrors[data.Number] = $"{data.Host}: {data.Details}";
             else _dnsErrors.Remove(data.Number);
         }

@@ -1,5 +1,16 @@
 # Changelog
 
+
+## 1.0.0 — 2026-12-03 (release verification)
+
+- Retire Config Collector/CVE Checker; remove Python/Netmiko, SSH transport and WebView2 dependencies from production payload while preserving legacy data and test-only compatibility sources.
+- Add actual-state Dashboard, 4,096-item diagnostic inputs and a cancellable one-shot trace queue with 1–5 workers and per-destination hop export.
+- Integrate native Windows window behavior/adaptive panes; add work-area-fitted window sizes, 80–150% UI zoom and table density.
+- Debounce Ping validation; batch initial Ping/Port rows, coalesce live updates and drain DNS/MAC results through a bounded UI pipeline.
+- Keep installation identity/path/logo, scoped obsolete-runtime cleanup, exact helper preflight and explicit-click update security.
+- Tests and remaining physical/remote/Setup limitations: docs/QA_1.0.0.md. Publication is recorded separately.
+
+
 ## 0.14.0 — 2026-12-03
 
 - Add four-profile Collector Excel template/value-only CSV/XLSX import, source-row validation and explicit duplicate-IP review.

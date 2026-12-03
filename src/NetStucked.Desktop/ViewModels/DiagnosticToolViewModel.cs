@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Threading.Channels;
+using System.Diagnostics;
 using System.Net.NetworkInformation;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -48,22 +50,35 @@ public abstract partial class DiagnosticToolViewModel<T> : ObservableObject, IAs
         IsRunning = true; _cancel = new CancellationTokenSource();
         try
         {
-            Results.Clear(); SelectedRow = default;
             var jobs = await PlanAsync(_cancel.Token);
+            if (jobs.Count > 512 && !Dialogs.Confirm("Diagnostic scope", $"Run {jobs.Count:N0} checks with at most {Concurrency} workers? Provider rate limits still apply.")) { Message = "Not started; scope was not confirmed"; return; }
+            Results.Clear(); SelectedRow = default;
+            var pending = Channel.CreateBounded<T>(new BoundedChannelOptions(512) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
+            void Drain()
+            {
+                var budget = Stopwatch.StartNew();
+                int added = 0;
+                while (added < 128 && budget.ElapsedMilliseconds < 4 && pending.Reader.TryRead(out var row)) { Results.Add(row); SelectedRow ??= row; added++; }
+                Message = $"Running · {Results.Count:N0} / {jobs.Count:N0}";
+            }
             Message = $"Running · 0 / {jobs.Count}";
             _run = Parallel.ForEachAsync(jobs, new ParallelOptions { MaxDegreeOfParallelism = Concurrency, CancellationToken = _cancel.Token }, async (job, token) =>
             {
                 var row = await job(token).ConfigureAwait(false);
-                await _dispatcher.InvokeAsync(() => { Results.Add(row); SelectedRow ??= row; Message = $"Running · {Results.Count} / {jobs.Count}"; });
+                await pending.Writer.WriteAsync(row, token).ConfigureAwait(false);
             });
-            await _run;
+            try
+            {
+                while (!_run.IsCompleted) { await Task.WhenAny(_run, Task.Delay(50)); Drain(); }
+                await _run;
+            }
+            finally { while (pending.Reader.TryPeek(out _)) { Drain(); if (pending.Reader.TryPeek(out _)) await Task.Delay(1); } }
             Message = $"Completed · {Results.Count} results";
         }
         catch (OperationCanceledException) { Message = $"Stopped · {Results.Count} completed results"; }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.IO.IOException or System.Net.Sockets.SocketException) { Message = ex.Message; Dialogs.ShowError(ex.Message); }
         finally { _run = null; _cancel.Dispose(); _cancel = null; IsRunning = false; }
     }
-    private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
     [RelayCommand] private Task Stop() => StopForUpdateAsync();
     public async Task StopForUpdateAsync()
     {
@@ -97,7 +112,7 @@ public partial class DnsResolverViewModel : DiagnosticToolViewModel<DnsTestResul
     public DnsResolverViewModel(IDnsTestClient client, UserSettingsStore store, IDesktopDialogs dialogs) : base(store, dialogs) => _client = client;
     protected override async Task<IReadOnlyList<Func<CancellationToken, Task<DnsTestResult>>>> PlanAsync(CancellationToken token)
     {
-        int timeout = Timeout(); var names = DiagnosticInput.Lines(TargetText, 128);
+        int timeout = Timeout(); var names = DiagnosticInput.Lines(TargetText, 4096);
         var types = new[] { (QueryA, DnsRecordType.A), (QueryAaaa, DnsRecordType.AAAA), (QueryCname, DnsRecordType.CNAME), (QueryMx, DnsRecordType.MX), (QueryTxt, DnsRecordType.TXT), (QueryPtr, DnsRecordType.PTR), (QuerySrv, DnsRecordType.SRV), (QueryNs, DnsRecordType.NS), (QuerySoa, DnsRecordType.SOA) }.Where(x => x.Item1).Select(x => x.Item2).ToArray();
         if (types.Length == 0) throw new ArgumentException("Select at least one DNS record type.");
         if (UseSystemResolvers)
@@ -107,7 +122,7 @@ public partial class DnsResolverViewModel : DiagnosticToolViewModel<DnsTestResul
             if (servers.Length == 0) throw new ArgumentException("No active adapter DNS servers were found; enter resolver IPs.");
         }
         var resolvers = DiagnosticInput.Lines(ResolverText, 4).Select(DiagnosticInput.DnsServer).ToArray();
-        if (names.Length * types.Length * resolvers.Length > DiagnosticInput.MaxDnsQueries) throw new ArgumentException("Maximum 512 DNS queries per run; reduce targets, resolvers or record types.");
+        if (names.Length * types.Length * resolvers.Length > DiagnosticInput.MaxDnsQueries) throw new ArgumentException("Maximum 16,384 DNS queries per run; reduce targets, resolvers or record types.");
         var jobs = new List<Func<CancellationToken, Task<DnsTestResult>>>();
         foreach (string name in names) foreach (var type in types) foreach (var resolver in resolvers) { var request = new DnsTestRequest(DiagnosticInput.DnsName(name, type), type, resolver, timeout); jobs.Add(t => _client.QueryAsync(request, t)); }
         return jobs;

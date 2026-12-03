@@ -20,7 +20,11 @@ public sealed class ThemeService : IDisposable
     }
     private void PreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
     {
-        if (_store.Preferences.Theme == "System") Application.Current?.Dispatcher.BeginInvoke(new Action(() => Apply("System")));
+        Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (_store.Preferences.Theme == "System") Apply("System");
+            else ApplyWindowsTextSize();
+        }));
     }
     public void Apply(string preference)
     {
@@ -34,6 +38,7 @@ public sealed class ThemeService : IDisposable
         }
         CurrentTheme = dark ? "Dark" : "Light";
         if (Application.Current is not { } app) return;
+        ApplyWindowsTextSize();
         foreach (var (name, light, night) in Palette)
         {
             var color = (Color)ColorConverter.ConvertFromString(dark ? night : light);
@@ -43,10 +48,37 @@ public sealed class ThemeService : IDisposable
         foreach (Window window in app.Windows) ApplyWindow(window);
         Changed?.Invoke();
     }
+    public void RefreshMetrics() => ApplyWindowsTextSize();
+    private void ApplyWindowsTextSize()
+    {
+        int percent = 100;
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Accessibility");
+            if (key?.GetValue("TextScaleFactor") is int value) percent = value;
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or System.IO.IOException) { }
+        ApplyTextScale(Math.Clamp(percent, 100, 225) / 100d);
+        if (_store.Preferences.TableDensity == "Compact" && Application.Current is { } app)
+        { app.Resources["TableRowHeight"] = Math.Ceiling(12 * Math.Clamp(percent, 100, 225) / 100d * 1.5) + 6; }
+    }
+
+    internal static void ApplyTextScale(double factor)
+    {
+        if (Application.Current is not { } app) return;
+        foreach (int size in new[] { 9, 10, 11, 12, 13, 15, 16, 17, 18, 20, 22 })
+            app.Resources["TextSize" + size] = size * factor;
+        app.Resources["TableRowHeight"] = Math.Ceiling(12 * factor * 1.5) + 12;
+        app.Resources["TableHeaderHeight"] = Math.Ceiling(11 * factor * 1.5) + 15;
+    }
+
     public static void ApplyWindow(Window window)
     {
         window.SetResourceReference(Window.BackgroundProperty, "CanvasBrush");
         window.SetResourceReference(Window.ForegroundProperty, "TextBrush");
+        window.Loaded -= ApplyDialogScale;
+        window.Loaded += ApplyDialogScale;
+        if (window.IsLoaded) ApplyDialogScale(window, new RoutedEventArgs());
         void SetChrome()
         {
             var handle = new WindowInteropHelper(window).Handle;
@@ -58,6 +90,12 @@ public sealed class ThemeService : IDisposable
         }
         if (new WindowInteropHelper(window).Handle != IntPtr.Zero) SetChrome();
         else window.SourceInitialized += (_, _) => SetChrome();
+    }
+    private static void ApplyDialogScale(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Window window || window is MainWindow || window.Content is not FrameworkElement content) return;
+        if (window.Owner?.DataContext is ViewModels.MainViewModel main)
+            content.LayoutTransform = new ScaleTransform(main.Appearance.UiScale, main.Appearance.UiScale);
     }
     private static readonly (string Name, string Light, string Dark)[] Palette =
     [

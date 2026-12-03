@@ -24,10 +24,13 @@ public partial class TracerouteWorkspaceViewModel : ObservableObject, IAsyncDisp
     public ObservableCollection<TracerouteViewModel> Sessions { get; } = [];
     public ObservableCollection<TraceAddressEntry> RecentAddresses { get; } = [];
     [ObservableProperty] private TracerouteViewModel _selectedSession = null!;
-    public bool IsActive => Sessions.Any(s => s.IsActive);
+    public TraceQueueViewModel Queue { get; }
+    public bool IsActive => Queue.IsRunning || Sessions.Any(s => s.IsActive);
 
     public TracerouteWorkspaceViewModel(IIcmpProbe probe, IDnsResolver dns, IDesktopDialogs dialogs, UserSettingsStore store, ILoggerFactory logs, HopDescriptionService descriptions, ITcpProbe? tcpProbe = null)
     {
+        Queue = new(probe, dns, tcpProbe, store, dialogs, () => Sessions.Any(s => s.State is SessionState.Running or SessionState.Starting or SessionState.Pausing or SessionState.Paused));
+        Queue.RunningChanged += () => { OnPropertyChanged(nameof(IsActive)); foreach (var session in Sessions) session.StartCommand.NotifyCanExecuteChanged(); };
         _tcpProbe = tcpProbe; _probe = probe; _dns = dns; _dialogs = dialogs; _store = store; _logs = logs; _descriptions = descriptions;
         foreach (string address in store.Preferences.TraceHistory) RecentAddresses.Add(Entry(address));
         AddSession();
@@ -60,7 +63,7 @@ public partial class TracerouteWorkspaceViewModel : ObservableObject, IAsyncDisp
     {
         if (!CanAddSession()) return;
         var session = new TracerouteViewModel(new TracerouteMonitoringService(_probe, _dns, _tcpProbe), _dialogs, _store, _logs.CreateLogger<TracerouteViewModel>(), _descriptions)
-        { IsPrimary = Sessions.Count == 0, SessionNumber = ++_nextNumber, RecentAddresses = RecentAddresses, RecordAddressAsync = address => ChangeHistoryAsync(address, true) };
+        { WorkspaceAvailable = () => !Queue.IsRunning, IsPrimary = Sessions.Count == 0, SessionNumber = ++_nextNumber, RecentAddresses = RecentAddresses, RecordAddressAsync = address => ChangeHistoryAsync(address, true) };
         if (Sessions.Count > 0) session.Target = "";
         session.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(TracerouteViewModel.IsActive)) OnPropertyChanged(nameof(IsActive)); if (e.PropertyName == nameof(TracerouteViewModel.Target)) AddSessionCommand.NotifyCanExecuteChanged(); };
         Sessions.Add(session); SelectedSession = session;
@@ -97,7 +100,7 @@ public partial class TracerouteWorkspaceViewModel : ObservableObject, IAsyncDisp
         try { await _descriptions.SaveAsync(edited.Text, edited.WanEnabled); }
         catch (Exception ex) { _dialogs.ShowError(ex.Message); }
     }
-    public async ValueTask DisposeAsync() { foreach (var session in Sessions.ToArray()) await session.DisposeAsync(); await _descriptions.DisposeAsync(); }
+    public async ValueTask DisposeAsync() { await Queue.StopForUpdateAsync(); foreach (var session in Sessions.ToArray()) await session.DisposeAsync(); await _descriptions.DisposeAsync(); }
 }
 
 public sealed record TraceAddressEntry(string Value, IAsyncRelayCommand DeleteCommand);

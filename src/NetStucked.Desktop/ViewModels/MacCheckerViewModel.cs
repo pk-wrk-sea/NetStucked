@@ -7,8 +7,9 @@ namespace NetStucked.Desktop.ViewModels;
 public partial class MacCheckerViewModel : DiagnosticToolViewModel<MacVendorResult>
 {
     private readonly IMacVendorLookup _client;
-    public bool HasIpMatches => Results.Any(r => r.IpAddress.Length > 0);
-    public MacCheckerViewModel(IMacVendorLookup client, UserSettingsStore store, IDesktopDialogs dialogs) : base(store, dialogs) { _client = client; Concurrency = 1; Results.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasIpMatches)); }
+    private bool _hasIpMatches;
+    public bool HasIpMatches => _hasIpMatches;
+    public MacCheckerViewModel(IMacVendorLookup client, UserSettingsStore store, IDesktopDialogs dialogs) : base(store, dialogs) { _client = client; Concurrency = 1; Results.CollectionChanged += (_, e) => { if (Results.Count == 0) _hasIpMatches = false; else if (e.NewItems is not null && e.NewItems.Cast<MacVendorResult>().Any(r => r.IpAddress.Length > 0)) _hasIpMatches = true; OnPropertyChanged(nameof(HasIpMatches)); }; }
     protected override Task<IReadOnlyList<Func<CancellationToken, Task<MacVendorResult>>>> PlanAsync(CancellationToken token)
     {
         token.ThrowIfCancellationRequested(); int timeout = Timeout();

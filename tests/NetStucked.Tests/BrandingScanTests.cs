@@ -17,7 +17,8 @@ public sealed class BrandingScanTests
         Assert.All(result.Targets, t => Assert.Equal(PortProtocol.UDP, t.Protocol));
         Assert.Equal("Branch", result.Targets[0].Description);
         Assert.False(PortScanPlanner.Parse("192.168.0.0/22", "443", PortProtocol.TCP, false).IsValid);
-        Assert.False(PortScanPlanner.Parse("192.168.0.0/21", "443", PortProtocol.TCP, true).IsValid);
+        Assert.True(PortScanPlanner.Parse("192.168.0.0/21", "443", PortProtocol.TCP, true).IsValid);
+        Assert.False(PortScanPlanner.Parse("192.168.0.0/19", "443", PortProtocol.TCP, true).IsValid);
         Assert.False(PortScanPlanner.Parse("192.168.0.0/22", string.Join(',', Enumerable.Range(1, 17)), PortProtocol.TCP, true).IsValid);
         Assert.False(PortScanPlanner.Parse("127.0.0.1", "443,bad,65536", PortProtocol.TCP, false).IsValid);
     }

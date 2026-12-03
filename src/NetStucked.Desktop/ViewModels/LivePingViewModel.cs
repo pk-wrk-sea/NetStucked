@@ -30,13 +30,16 @@ public partial class LivePingViewModel : ObservableObject, IAsyncDisposable
     private readonly Dictionary<int, TargetRow> _rowLookup = new();
     private readonly Dictionary<int, string> _dnsErrors = new();
     private bool _viewDirty;
+    private bool _inputValid;
+    private DispatcherTimer? _validationTimer;
+    public IReadOnlyList<TargetSnapshot> DiagnosticsSnapshot() => _service.Snapshot();
     private long _lastViewRefresh;
     public UserSettingsStore Store { get; }
     [ObservableProperty] private bool _addressesExpanded = true;
     [ObservableProperty] private bool _historyExpanded = true;
     [RelayCommand] private void ToggleAddresses() => AddressesExpanded = !AddressesExpanded;
     [RelayCommand] private void ToggleHistory() => HistoryExpanded = !HistoryExpanded;
-    public ObservableCollection<TargetRow> Rows { get; } = [];
+    public StableObservableCollection<TargetRow> Rows { get; } = [];
     public StableObservableCollection<PingSample> History { get; } = [];
     public ObservableCollection<PingTemplateEntry> Templates { get; } = [];
     [ObservableProperty] private PingTemplateEntry? _selectedTemplate;
@@ -70,8 +73,9 @@ public partial class LivePingViewModel : ObservableObject, IAsyncDisposable
         TargetText = store.Preferences.TargetText;
         Results = CollectionViewSource.GetDefaultView(Rows);
         Results.Filter = item => item is TargetRow row && Matches(row.Data);
-        _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(33), DispatcherPriority.Background, (_, _) => Refresh(), Dispatcher.CurrentDispatcher);
+        _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(50), DispatcherPriority.Background, (_, _) => Refresh(), Dispatcher.CurrentDispatcher);
         _timer.Start();
+        _validationTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(180), DispatcherPriority.Background, (_, _) => { _validationTimer!.Stop(); ValidateInput(); }, Dispatcher.CurrentDispatcher);
         ValidateInput();
     }
 
@@ -81,13 +85,13 @@ public partial class LivePingViewModel : ObservableObject, IAsyncDisposable
         "All status" => true,
         _ => row.Status == StatusFilter
     };
-    partial void OnTargetTextChanged(string value) { if (_settings is not null) ValidateInput(); }
+    partial void OnTargetTextChanged(string value) { _inputValid = false; StartCommand.NotifyCanExecuteChanged(); _validationTimer?.Stop(); _validationTimer?.Start(); }
     partial void OnStatusFilterChanged(string value) { _viewDirty = true; RefreshViewKeepingSelection(true); }
     partial void OnSelectedRowChanged(TargetRow? value) { if (value is not null) _rememberedHost = value.Data.Host; OnPropertyChanged(nameof(HistoryTitle)); UpdateHistory(); }
     partial void OnHistoryLimitChanged(int value) => UpdateHistory();
     partial void OnStateChanged(SessionState value) { OnPropertyChanged(nameof(PauseLabel)); OnPropertyChanged(nameof(IsActive)); NotifyCommands(); }
     partial void OnSelectedTemplateChanged(PingTemplateEntry? value) { if (value is not null && CanEdit) TargetText = value.Template.Addresses; }
-    private static ProbeSettings Normalize(ProbeSettings settings) => new() { IntervalMs = settings.IntervalMs, TimeoutMs = settings.TimeoutMs, PacketSize = settings.PacketSize, Concurrency = 32, MaxPacketsPerSecond = 128 };
+    private static ProbeSettings Normalize(ProbeSettings settings) => new() { IntervalMs = settings.IntervalMs, TimeoutMs = settings.TimeoutMs, PacketSize = settings.PacketSize, Concurrency = 32, MaxTargets = 4096, MaxPacketsPerSecond = 128 };
     public void UpdateState() => State = _service.State;
     private PingTemplateEntry CreateEntry(PingTemplate template) => new(template, new AsyncRelayCommand(() => DeleteTemplateAsync(template.Id)));
     private Task DeleteTemplateAsync(Guid id) => ExecuteAsync(async () =>
@@ -115,11 +119,11 @@ public partial class LivePingViewModel : ObservableObject, IAsyncDisposable
         TargetPreview = $"{parsed.Targets.Count:N0} unique hosts • requested {requested:0.#}/s • limit 128/s" + (requested > 128 ? $" • paced ≥{parsed.Targets.Count * 1000d / 128:0} ms/host" : "");
         Message = string.Join(Environment.NewLine, parsed.Errors.Take(8).Select(e => e.Line == 0 ? e.Message : $"Line {e.Line}: {e.Message}"));
         if (parsed.Errors.Count > 8) Message += $"\n…and {parsed.Errors.Count - 8} more errors.";
-        StartCommand.NotifyCanExecuteChanged();
+        _inputValid = parsed.IsValid; StartCommand.NotifyCanExecuteChanged();
         return parsed;
     }
 
-    private bool CanStart() => CanEdit && TargetInputParser.Parse(TargetText, _settings.MaxTargets).IsValid;
+    private bool CanStart() => CanEdit && _inputValid;
     private bool CanPause() => !_busy && State is SessionState.Running or SessionState.Paused;
     private bool CanStop() => !_busy && State is SessionState.Starting or SessionState.Running or SessionState.Pausing or SessionState.Paused;
     private void NotifyCommands()
@@ -139,6 +143,7 @@ public partial class LivePingViewModel : ObservableObject, IAsyncDisposable
     {
         var parsed = ValidateInput();
         if (!parsed.IsValid) return;
+        if (parsed.Targets.Count > 256 && !_dialogs.Confirm("Ping scope", $"Monitor {parsed.Targets.Count:N0} targets, paced at 128 requests/s? One full round takes at least {parsed.Targets.Count / 128d:0.#} seconds and may take longer with timeouts.")) return;
         await _service.StartAsync(parsed.Targets, _settings);
         Store.Preferences.TargetText = TargetText;
         SelectedRow = null; _rememberedHost = null; _historySequence = -1;
@@ -181,12 +186,15 @@ public partial class LivePingViewModel : ObservableObject, IAsyncDisposable
         var update = _service.ReadUpdates(_session, _revision);
         if (update.Reset)
         {
-            _pending.Clear(); _rowLookup.Clear(); _dnsErrors.Clear(); Rows.Clear(); SelectedRow = null; History.Clear(); _historyRow = null; _historySequence = -1;
+            _pending.Clear(); _rowLookup.Clear(); _dnsErrors.Clear(); SelectedRow = null; History.Clear(); _historyRow = null; _historySequence = -1;
+            var initial = update.Rows.Select(data => new TargetRow(data)).ToArray();
+            foreach (var row in initial) { _rowLookup[row.Data.Number] = row; _service.ReportUiApplied(row.Data); }
+            Rows.ReplaceAll(initial); _viewDirty = true;
         }
         _session = update.SessionId; _revision = update.Revision;
         foreach (var data in update.Rows)
         {
-            _pending[data.Number] = data;
+            if (!update.Reset) _pending[data.Number] = data;
             if (data.Error?.StartsWith("DNS:", StringComparison.Ordinal) == true) _dnsErrors[data.Number] = $"{data.Host}: {data.Error}";
             else _dnsErrors.Remove(data.Number);
         }
@@ -215,6 +223,7 @@ public partial class LivePingViewModel : ObservableObject, IAsyncDisposable
     {
         if (!_viewDirty || !force && _lastViewRefresh != 0 && Stopwatch.GetElapsedTime(_lastViewRefresh).TotalMilliseconds < 500) return;
         string? host = SelectedRow?.Data.Host ?? _rememberedHost;
+        if (Results is IEditableCollectionView { IsEditingItem: true } or IEditableCollectionView { IsAddingNew: true }) return;
         Results.Refresh(); ViewRefreshCount++;
         SelectedRow = host is null ? null : Rows.FirstOrDefault(r => r.Data.Host == host && Results.Contains(r));
         _viewDirty = false; _lastViewRefresh = Stopwatch.GetTimestamp();
@@ -240,7 +249,7 @@ public partial class LivePingViewModel : ObservableObject, IAsyncDisposable
         foreach (var command in new[] { StartCommand, PauseCommand, StopCommand }) if (command.ExecutionTask is { } task) await task;
         await _service.StopAsync(); Store.Preferences.TargetText = TargetText; UpdateState();
     }
-    public async ValueTask DisposeAsync() { _timer.Stop(); await _service.StopAsync(); LogDiagnostics(); Store.Preferences.TargetText = TargetText; }
+    public async ValueTask DisposeAsync() { _validationTimer?.Stop(); _timer.Stop(); await _service.StopAsync(); LogDiagnostics(); Store.Preferences.TargetText = TargetText; }
 }
 
 public sealed record PingTemplateEntry(PingTemplate Template, IAsyncRelayCommand DeleteCommand)

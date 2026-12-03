@@ -1,5 +1,7 @@
 # M00 — Foundation and approved Live Ping / Traceroute
 
+**1.0.0 human extension (2026-12-03):** approved 4,096-item diagnostics, bounded queue, Dashboard/Display and measured performance scope is tracked in [FEATURES_1.0.0](../FEATURES_1.0.0.md) and [QA_1.0.0](../QA_1.0.0.md). Earlier target/version/UI boundaries below are historical for those named changes only. Physical/remote/clean-machine and human acceptance remain open.
+
 ## 1. Milestone and version
 
 **M00** / Historical 0.1.0; retained implementation and remaining acceptance on 0.4.0. Planning snapshot 2026-10-09; not a version bump or publication instruction. [Milestone index](../MILESTONE_INDEX.md).

@@ -1,5 +1,7 @@
 # M08 — Release hardening, security and Windows QA
 
+**1.0.0 human extension (2026-12-03):** approved 4,096-item diagnostics, bounded queue, Dashboard/Display and measured performance scope is tracked in [FEATURES_1.0.0](../FEATURES_1.0.0.md) and [QA_1.0.0](../QA_1.0.0.md). Earlier target/version/UI boundaries below are historical for those named changes only. Physical/remote/clean-machine and human acceptance remain open.
+
 ## 1. Milestone and version
 
 **M08** / 0.11.0 proposed; compatible current-version fixes may be separately authorized 0.4.x. Planning snapshot 2026-10-09; not a version bump or publication instruction. [Milestone index](../MILESTONE_INDEX.md).

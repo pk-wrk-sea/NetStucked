@@ -62,7 +62,7 @@ public partial class TracerouteViewModel : ObservableObject, IAsyncDisposable
         Events = CollectionViewSource.GetDefaultView(EventRows);
         Results.Filter = item => item is HopRow row && (StatusFilter == "All status" || row.Data.Status == StatusFilter);
         Events.Filter = item => item is TraceEvent entry && (EventFilter == "All events" || entry.Type == EventFilter);
-        _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(33), DispatcherPriority.Background, (_, _) => Refresh(), Dispatcher.CurrentDispatcher);
+        _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(50), DispatcherPriority.Background, (_, _) => Refresh(), Dispatcher.CurrentDispatcher);
         _timer.Start();
     }
     partial void OnTargetChanged(string value) { StartCommand.NotifyCanExecuteChanged(); OnPropertyChanged(nameof(Title)); }
@@ -71,7 +71,8 @@ public partial class TracerouteViewModel : ObservableObject, IAsyncDisposable
     partial void OnStateChanged(SessionState value) { OnPropertyChanged(nameof(PauseLabel)); OnPropertyChanged(nameof(IsActive)); NotifyCommands(); }
     public void UpdateState() => State = _service.State;
     private static TraceSettings Normalize(TraceSettings settings) => settings with { Continuous = true };
-    private bool CanStart() => CanEdit && TargetInputParser.IsValidHost(Target.Trim());
+    internal Func<bool>? WorkspaceAvailable { get; set; }
+    private bool CanStart() => (WorkspaceAvailable?.Invoke() ?? true) && CanEdit && TargetInputParser.IsValidHost(Target.Trim());
     private bool CanPause() => !_busy && State is SessionState.Running or SessionState.Paused;
     private bool CanStop() => !_busy && State is SessionState.Starting or SessionState.Running or SessionState.Pausing or SessionState.Paused;
     private void NotifyCommands() { OnPropertyChanged(nameof(CanEdit)); StartCommand.NotifyCanExecuteChanged(); PauseCommand.NotifyCanExecuteChanged(); StopCommand.NotifyCanExecuteChanged(); SettingsCommand.NotifyCanExecuteChanged(); }
@@ -85,6 +86,7 @@ public partial class TracerouteViewModel : ObservableObject, IAsyncDisposable
     [RelayCommand(CanExecute = nameof(CanStart))]
     private Task StartAsync() => ExecuteAsync(async () =>
     {
+        if (!(WorkspaceAvailable?.Invoke() ?? true)) return;
         _sessionTarget = Target.Trim();
         _descriptions?.Resume();
         await _service.StartAsync(_sessionTarget, _settings);

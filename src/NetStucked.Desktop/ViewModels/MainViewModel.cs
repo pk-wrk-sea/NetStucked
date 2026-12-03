@@ -25,16 +25,48 @@ public partial class MainViewModel : ObservableObject
     private readonly Lazy<AdvisoryPlannerViewModel> _planner;
     public UrlCheckerViewModel Url => _url.Value;
     public MonitoringViewModel Monitoring => _monitoring.Value;
-    public ConfigCollectorViewModel Collector { get; }
+    private readonly Lazy<ConfigCollectorViewModel> _collector;
+    public ConfigCollectorViewModel Collector => _collector.Value;
     public Services.EngineeringContext Engineering => _engineering.Value;
     public DashboardViewModel Dashboard => _dashboard.Value;
     public InventoryViewModel Inventory => _inventory.Value;
     public TopologyViewModel Topology => _topology.Value;
     public AdvisoryPlannerViewModel Planner => _planner.Value;
-    public IpsCoverageViewModel Coverage { get; }
+    private readonly Lazy<IpsCoverageViewModel> _coverage;
+    public IpsCoverageViewModel Coverage => _coverage.Value;
     [ObservableProperty] private bool _sidebarExpanded = true;
-    [RelayCommand] private void ToggleSidebar() => SidebarExpanded = !SidebarExpanded;
-    partial void OnSidebarExpandedChanged(bool value) => Ping.Store.Preferences.SidebarExpanded = value;
+    private bool _narrowNavigation;
+    private bool _navigationOverlay;
+    public bool ShowNavigationLabels => _narrowNavigation ? _navigationOverlay : SidebarExpanded;
+    public double NavigationWidth => _narrowNavigation || !SidebarExpanded ? 64 : 220;
+    public double NavigationPanelWidth => ShowNavigationLabels ? 220 : 64;
+
+    public void SetNavigationWidth(double clientWidth)
+    {
+        bool narrow = clientWidth < 1008;
+        if (_narrowNavigation == narrow) return;
+        _narrowNavigation = narrow;
+        _navigationOverlay = false;
+        NotifyNavigationLayout();
+    }
+
+    [RelayCommand] private void ToggleSidebar()
+    {
+        if (!_narrowNavigation) { SidebarExpanded = !SidebarExpanded; return; }
+        _navigationOverlay = !_navigationOverlay;
+        NotifyNavigationLayout();
+    }
+    partial void OnSidebarExpandedChanged(bool value)
+    {
+        Ping.Store.Preferences.SidebarExpanded = value;
+        NotifyNavigationLayout();
+    }
+    private void NotifyNavigationLayout()
+    {
+        OnPropertyChanged(nameof(ShowNavigationLabels));
+        OnPropertyChanged(nameof(NavigationWidth));
+        OnPropertyChanged(nameof(NavigationPanelWidth));
+    }
     public TracerouteViewModel Trace => TraceWorkspace.SelectedSession;
     private readonly DispatcherTimer _activity;
     public bool IsPingActive => Ping.IsActive;
@@ -44,25 +76,27 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _pageTitle = "Live Ping";
     [ObservableProperty] private string _pageSubtitle = "Ping multiple hosts or subnets and monitor response in real time";
     [ObservableProperty] private string _selectedPage = "Live Ping";
+    public OperationsDashboardViewModel Operations { get; }
     public string Version => Updates.CurrentVersion;
-    public MainViewModel(LivePingViewModel ping, TracerouteWorkspaceViewModel trace, PortTestViewModel port, UpdatesViewModel updates, AppearanceViewModel appearance, DnsResolverViewModel dns, SubnetCalculatorViewModel subnet, MacCheckerViewModel mac, Lazy<UrlCheckerViewModel> url, Lazy<MonitoringViewModel> monitoring, ConfigCollectorViewModel collector, Lazy<Services.EngineeringContext> engineering, Lazy<DashboardViewModel> dashboard, Lazy<InventoryViewModel> inventory, Lazy<TopologyViewModel> topology, Lazy<AdvisoryPlannerViewModel> planner, IpsCoverageViewModel coverage)
+    public MainViewModel(LivePingViewModel ping, TracerouteWorkspaceViewModel trace, PortTestViewModel port, UpdatesViewModel updates, AppearanceViewModel appearance, DnsResolverViewModel dns, SubnetCalculatorViewModel subnet, MacCheckerViewModel mac, Lazy<UrlCheckerViewModel> url, Lazy<MonitoringViewModel> monitoring, Lazy<ConfigCollectorViewModel> collector, Lazy<Services.EngineeringContext> engineering, Lazy<DashboardViewModel> dashboard, Lazy<InventoryViewModel> inventory, Lazy<TopologyViewModel> topology, Lazy<AdvisoryPlannerViewModel> planner, Lazy<IpsCoverageViewModel> coverage)
     {
         Ping = ping; TraceWorkspace = trace; Port = port; Updates = updates; Appearance = appearance; _currentPage = ping; _sidebarExpanded = ping.Store.Preferences.SidebarExpanded;
-        Dns = dns; Subnet = subnet; Mac = mac; _url = url; _monitoring = monitoring; Collector = collector;
-        _engineering = engineering; _dashboard = dashboard; _inventory = inventory; _topology = topology; _planner = planner; Coverage = coverage;
+        Dns = dns; Subnet = subnet; Mac = mac; _url = url; _monitoring = monitoring; _collector = collector;
+        _engineering = engineering; _dashboard = dashboard; _inventory = inventory; _topology = topology; _planner = planner; _coverage = coverage;
+        Operations = new(this);
         Updates.StopDiagnosticsAsync = PrepareForUpdateAsync;
         Ping.SetPresentationActive(true); TraceWorkspace.SetPresentationActive(false);
         Ping.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Ping.IsActive)) OnPropertyChanged(nameof(IsPingActive)); };
         TraceWorkspace.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(TraceWorkspace.IsActive)) OnPropertyChanged(nameof(IsTraceActive)); };
         Port.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Port.IsActive)) OnPropertyChanged(nameof(IsPortActive)); };
-        _activity = new DispatcherTimer(TimeSpan.FromMilliseconds(150), DispatcherPriority.Background, (_, _) => { Ping.UpdateState(); TraceWorkspace.UpdateStates(); Port.UpdateState(); }, Dispatcher.CurrentDispatcher);
+        _activity = new DispatcherTimer(TimeSpan.FromMilliseconds(150), DispatcherPriority.Background, (_, _) => { Ping.UpdateState(); TraceWorkspace.UpdateStates(); Port.UpdateState(); if (SelectedPage == "Dashboard") Operations.Refresh(); }, Dispatcher.CurrentDispatcher);
         _activity.Start();
     }
     [RelayCommand]
     private void Navigate(string page)
     {
-        if (SelectedPage == page || page is "Monitoring" or "Topology Explorer" or "Inventory" or "URL Checker" or "CVE & Upgrade Planner") return;
-        if (SelectedPage == "Config Collector") Collector.Workflow.ForgetCredentials();
+        if (_navigationOverlay) ToggleSidebar();
+        if (SelectedPage == page || page is "Monitoring" or "Topology Explorer" or "Inventory" or "URL Checker" or "CVE & Upgrade Planner" or "Config Collector" or "CVE Checker | IPS") return;
         SelectedPage = page; PageTitle = page == "Updates" ? "Updates & Recovery" : page;
         CurrentPage = page switch
         {
@@ -72,23 +106,23 @@ public partial class MainViewModel : ObservableObject
             "DNS Resolver" => Dns,
             "Subnet Calculator" => Subnet,
             "MAC Checker" => Mac,
-            "Config Collector" => Collector,
             "Updates" => Updates,
             "Settings" => Appearance,
-            "Dashboard" => new PlaceholderViewModel("Dashboard — Coming soon"),
-            "CVE Checker | IPS" => Coverage,
+            "Dashboard" => Operations,
             _ => new PlaceholderViewModel("Pending - Coming Soon")
         };
         PageSubtitle = page switch { "Live Ping" => "Ping multiple hosts or subnets and monitor response in real time", "Traceroute" => "Trace route hops and monitor path response in real time", "Port Test" => "Test TCP ports across hosts and subnets", "DNS Resolver" => "Look up selected DNS records through system or custom resolvers", "Subnet Calculator" => "Calculate IPv4 subnet ranges as you type", "MAC Checker" => "Look up registered vendors through MACVendors.com", "Updates" => "Manage application versions", "Settings" => "Appearance and application preferences", _ => "" };
         Ping.SetPresentationActive(ReferenceEquals(CurrentPage, Ping)); TraceWorkspace.SetPresentationActive(ReferenceEquals(CurrentPage, TraceWorkspace));
         if (page == "Config Collector") PageSubtitle = "Import devices, verify Data / Ping / Auth, then collect read-only Cisco configurations";
-        if (page == "Dashboard") PageSubtitle = "Coming soon";
+        if (page == "Dashboard") { PageSubtitle = "Current diagnostics and observed results"; Operations.Refresh(true); }
         if (page == "CVE Checker | IPS") PageSubtitle = "Import VA reports and compare IPS signature coverage from Palo Alto and Check Point sources";
         Port.SetPresentationActive(ReferenceEquals(CurrentPage, Port));
     }
-    public async Task ShutdownAsync() { _activity.Stop(); await Task.WhenAll(Ping.DisposeAsync().AsTask(), TraceWorkspace.DisposeAsync().AsTask(), Port.DisposeAsync().AsTask(), Updates.DisposeAsync().AsTask(), Dns.DisposeAsync().AsTask(), Mac.DisposeAsync().AsTask(), Coverage.DisposeAsync().AsTask(), Collector.DisposeAsync().AsTask(), StopLegacyAsync()); await Ping.Store.SaveAsync(); }
+    public async Task ShutdownAsync() { _activity.Stop(); await Task.WhenAll(Ping.DisposeAsync().AsTask(), TraceWorkspace.DisposeAsync().AsTask(), Port.DisposeAsync().AsTask(), Updates.DisposeAsync().AsTask(), Dns.DisposeAsync().AsTask(), Mac.DisposeAsync().AsTask(), StopLegacyAsync()); await Ping.Store.SaveAsync(); }
     private async Task StopLegacyAsync()
     {
+        if (_collector.IsValueCreated) await _collector.Value.StopForUpdateAsync();
+        if (_coverage.IsValueCreated) await _coverage.Value.StopForUpdateAsync();
         if (_url.IsValueCreated) await _url.Value.StopForUpdateAsync();
         if (_monitoring.IsValueCreated) await _monitoring.Value.StopForUpdateAsync();
         if (_engineering.IsValueCreated) await _engineering.Value.StopAsync();
@@ -97,8 +131,9 @@ public partial class MainViewModel : ObservableObject
     {
         if (TraceWorkspace.RemoveSessionCommand.ExecutionTask is { } closing) await closing;
         await Task.WhenAll(Ping.StopForUpdateAsync(), Port.StopForUpdateAsync(), Task.WhenAll(TraceWorkspace.Sessions.ToArray().Select(s => s.StopForUpdateAsync())));
+        await TraceWorkspace.Queue.StopForUpdateAsync();
         await TraceWorkspace.StopMetadataAsync();
-        await Task.WhenAll(Dns.StopForUpdateAsync(), Mac.StopForUpdateAsync(), Coverage.StopForUpdateAsync(), Collector.StopForUpdateAsync(), StopLegacyAsync());
+        await Task.WhenAll(Dns.StopForUpdateAsync(), Mac.StopForUpdateAsync(), StopLegacyAsync());
         Ping.Store.Preferences.TraceTarget = Trace.Target;
         await Ping.Store.SaveAsync();
     }
