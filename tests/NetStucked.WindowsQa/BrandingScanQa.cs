@@ -97,9 +97,10 @@ internal static partial class Program
 
         vm.NavigateCommand.Execute("Port Test"); var port = vm.Port;
         port.TargetText = "192.168.0.0/22"; port.PortNumbers = "22,443,80,25,65525,50000";
+        await Task.Delay(250);
         Require(port.RequiresScopeAcknowledgement && !port.StartCommand.CanExecute(null) && port.TargetPreview.Contains("6,132"), "A /22 × six ports is previewed but blocked before acknowledgement");
         port.ScopeAcknowledged = true; Require(port.StartCommand.CanExecute(null), "Explicit acknowledgement enables the current valid large scope");
-        port.PortNumbers = "443"; Require(!port.ScopeAcknowledged && !port.RequiresScopeAcknowledgement, "Editing scope resets acknowledgement");
+        port.PortNumbers = "443"; await Task.Delay(250); Require(!port.ScopeAcknowledged && !port.RequiresScopeAcknowledgement, "Editing scope resets acknowledgement");
         // No private network scan is launched by this test; only the preview parser was exercised.
         port.SelectedPortTemplate = "Standard TCP ports"; port.PortNumbers = "22,443,1000-1005"; dialogs.TemplateName = "Standard TCP ports";
         await port.SavePortNumbersCommand.ExecuteAsync(null); Require(port.Store.Preferences.PortNumberTemplates["Standard TCP ports"] == "22,443,1000-1005", "Port template saves edited values including ranges");

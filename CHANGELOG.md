@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.1 — 2026-12-04 (release preparation)
+
+- Add the missing MAC Checker input-panel fold/resize controls and a theme-red Port scanning security warning; see docs/MAC_PORT_UI_2026-12-04.md for scoped render/build verification.
+
+- Replace the full-width Menu toggle with the approved edge tab; retain narrow overlays, branding and existing grids/selection.
+- Debounce large Port input planning while immediately invalidating stale Start/scope approval; suspend continuous table painting while hidden/minimized without stopping probes.
+- Add measured input/navigation and combined workload QA; see docs/SIDEBAR_PERFORMANCE_2026-12-04.md for results and performance priorities.
+
+- Restore the original Traceroute page; remove desktop Queue, Sessions/Queue mode tabs and Dashboard queue summary. Keep independent destination tabs and the five-session bound.
+- Fix the Dark surface by removing the default Windows tab wrapper and binding the original workspace canvas to the theme. Add actual WPF Light/Dark and native loopback lifecycle regressions.
+- See docs/TRACEROUTE_REVISION_2026-12-04.md for checks and remaining acceptance.
+
+
 
 ## 1.0.0 — 2026-12-03 (published)
 

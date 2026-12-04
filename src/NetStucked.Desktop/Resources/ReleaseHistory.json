@@ -1,5 +1,10 @@
 [
   {
+    "Version": "1.0.1",
+    "Date": "2026-12-04",
+    "Notes": "Restore the original themed Traceroute page and remove the desktop Queue/mode tabs. Add the approved sidebar edge toggle, MAC input-panel fold/resize controls and a red Port scanning security warning. Debounce large Port inputs with current-scope acknowledgement; suspend continuous table painting while hidden/minimized without stopping probes or losing selection. Preserve network measurement semantics, existing install identity/path/logo, user data and prior releases. Occasional UI stalls, remote multi-hop RTT calibration, physical DPI/accessibility and clean-machine Setup acceptance remain open."
+  },
+  {
     "Version": "1.0.0",
     "Date": "2026-12-03",
     "Notes": "Network diagnostics release: retire Config Collector and CVE Checker desktop workflows; remove bundled Python/Netmiko, SSH transports and WebView2 from the application package. Accept 4,096-item Ping/Port/DNS/MAC inputs and a bounded one-shot Traceroute queue with up to five workers. Actual-state Dashboard; monitor-fitted window presets, 80-150% app zoom and compact tables; native Windows frame and responsive layout. Coalesced UI updates, debounced target validation and bounded diagnostic history. Preserve install identity/path/logo, existing user data and prior releases. Physical mixed-DPI/accessibility and clean-machine Setup acceptance remain separate."

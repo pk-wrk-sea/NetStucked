@@ -35,6 +35,8 @@ internal static partial class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        if (args.FirstOrDefault() == "--sidebar-performance-check") return RunSidebarPerformance(args);
+        if (args.FirstOrDefault() == "--traceroute-theme-check") return RunTracerouteTheme(args);
         if (args.FirstOrDefault() == "--official100-check") return RunOfficial100(args);
         if (args.FirstOrDefault() == "--helper-payload-check") return CheckHelperPayload(args);
         if (args.FirstOrDefault() == "--window-ux-check") return RunWindowUx(args);

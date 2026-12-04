@@ -19,6 +19,7 @@ public partial class PortTestViewModel : ObservableObject, IAsyncDisposable
     private readonly IDesktopDialogs _dialogs;
     private readonly ILogger<PortTestViewModel> _logger;
     private readonly DispatcherTimer _timer;
+    private DispatcherTimer? _validationTimer;
     private PortProbeSettings _settings;
     private bool _busy;
     private PortRow? _historyRow;
@@ -90,6 +91,8 @@ public partial class PortTestViewModel : ObservableObject, IAsyncDisposable
         Results = CollectionViewSource.GetDefaultView(Rows);
         Results.Filter = item => item is PortRow row && Matches(row.Data);
         _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(33), DispatcherPriority.Background, (_, _) => Refresh(), Dispatcher.CurrentDispatcher);
+        _validationTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(180), DispatcherPriority.Background,
+            (_, _) => { _validationTimer!.Stop(); ValidateInput(); }, Dispatcher.CurrentDispatcher);
         ValidateInput();
     }
 
@@ -98,10 +101,23 @@ public partial class PortTestViewModel : ObservableObject, IAsyncDisposable
         "All status" => true,
         _ => row.Status == StatusFilter
     };
-    private void InputChanged() { ScopeAcknowledged = false; if (_settings is not null) ValidateInput(); }
+    private void InputChanged()
+    {
+        _inputValid = false;
+        ScopeAcknowledged = false;
+        StartCommand.NotifyCanExecuteChanged();
+        if (_settings is null) return;
+        if (_validationTimer is null) { ValidateInput(); return; }
+        _validationTimer.Stop();
+        _validationTimer.Start();
+    }
     partial void OnTargetTextChanged(string value) => InputChanged();
     partial void OnPortNumbersChanged(string value) => InputChanged();
-    partial void OnScopeAcknowledgedChanged(bool value) => StartCommand.NotifyCanExecuteChanged();
+    partial void OnScopeAcknowledgedChanged(bool value)
+    {
+        if (value && !_inputValid) { ScopeAcknowledged = false; return; }
+        StartCommand.NotifyCanExecuteChanged();
+    }
     partial void OnSelectedPortTemplateChanged(string? value)
     {
         if (value is null || !CanEdit) return;
@@ -318,7 +334,7 @@ public partial class PortTestViewModel : ObservableObject, IAsyncDisposable
         foreach (var command in new[] { StartCommand, PauseCommand, StopCommand }) if (command.ExecutionTask is { } task) await task;
         await _service.StopAsync(); PersistInput(); UpdateState();
     }
-    public async ValueTask DisposeAsync() { _timer.Stop(); await _service.StopAsync(); LogDiagnostics(); PersistInput(); }
+    public async ValueTask DisposeAsync() { _validationTimer?.Stop(); _timer.Stop(); await _service.StopAsync(); LogDiagnostics(); PersistInput(); }
 }
 
 public sealed record PortTemplateEntry(PingTemplate Template, IAsyncRelayCommand DeleteCommand)

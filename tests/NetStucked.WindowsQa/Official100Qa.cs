@@ -90,13 +90,7 @@ internal static partial class Program
         await vm.Dns.StartCommand.ExecuteAsync(null);Require(vm.Dns.Results.Count==4096,"DNS renders all 4096 owned fixture results through bounded UI batches");
         vm.Mac.TargetText=string.Join('\n',Enumerable.Range(0,4096).Select(i=>$"00:11:22:{i>>16:X2}:{i>>8&255:X2}:{i&255:X2}"));
         await vm.Mac.StartCommand.ExecuteAsync(null);Require(vm.Mac.Results.Count==4096,"MAC renders all 4096 fixture results without external API calls");
-        var queue=vm.TraceWorkspace.Queue;queue.TargetText=hosts;queue.Parallel=5;
-        var queueRun=queue.StartCommand.ExecuteAsync(null);await Until(()=>queue.Rows.Count==4096&&queue.Rows.Any(r=>r.Status=="Destination replied"));
-        var stopWatch=Stopwatch.StartNew();await queue.StopForUpdateAsync();await queueRun;
-        Require(stopWatch.ElapsedMilliseconds<3000&&fixture.Active==0&&!queue.IsRunning&&queue.Rows.Any(r=>r.Status=="Not started"),"4096-destination queue cancels and drains; unstarted rows are explicit");
-        queue.TargetText="192.0.2.1 fixture-one\n192.0.2.2 fixture-two";await queue.StartCommand.ExecuteAsync(null);
-        Require(queue.Rows.All(r=>r.Hops.Count>0&&r.Status=="Destination replied"),"One-shot queue retains actual fixture hop evidence per destination");
-        await queue.ExportCommand.ExecuteAsync(null);Require(dialogs.Exports.Last().Contains("192.0.2.2"),"Trace queue export includes destination and hop evidence");
+        await CheckTracerouteThemeAsync(window,vm,provider.GetRequiredService<ThemeService>(),output);
         vm.NavigateCommand.Execute("Live Ping");vm.Ping.TargetText=hosts;
         window.Width=1280;window.Height=800;await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
         await Task.Delay(230);Require(vm.Ping.StartCommand.CanExecute(null),"4096-target Ping validation completes after debounce");

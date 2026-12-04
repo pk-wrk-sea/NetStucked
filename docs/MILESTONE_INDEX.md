@@ -1,5 +1,17 @@
 # Milestone index — 2026-10-09
 
+**2026-12-04 / 1.0.1 release slice authorized:** approved diagnostics UI corrections and same-product update verification are tracked in [scope](FEATURES_1.0.1.md) / [QA](QA_1.0.1.md). Manual/remote M00/M08 acceptance stays open.
+
+
+**2026-12-04 / MAC/Port UI follow-up:** human-approved existing-page controls/copy and actual verification are tracked in [scope/QA](MAC_PORT_UI_2026-12-04.md); broad acceptance stays open.
+
+
+**2026-12-04 / sidebar and performance follow-up:** approved edge toggle and bounded responsiveness fixes are tracked in [scope/QA/review](SIDEBAR_PERFORMANCE_2026-12-04.md). Physical/manual milestone acceptance remains open.
+
+
+**2026-12-04 / Traceroute correction:** explicit human selection restores the original page and removes the desktop Queue mode. [Revision and acceptance](TRACEROUTE_REVISION_2026-12-04.md); no broad milestone completion or publication is inferred.
+
+
 **2026-12-03 / 1.0.0 published as GitHub Latest.** Approved diagnostics/Dashboard/Display scope implemented: Collector/CVE desktop retirement, 4,096-item inputs and bounded trace queue, responsive window/zoom/density and measured UI work. Release build/599 tests, exact 15-minute WPF/owned loopback, four CI runs, anonymous Portable/Setup downloads and actual 0.14.0/current updater/helper checks PASS. [Immutable release and exact evidence](GITHUB_RELEASE_1.0.0_REPORT_2026-12-03.md) · [QA/open limits](QA_1.0.0.md). Generated cleanup removed 405,422,372 bytes; broader duplicate cleanup policy-rejected. Public assets/tags/user data retained, no Setup. Physical mixed-DPI/human/clean-machine gates remain open; no broad milestone completion inferred.
 
 **Historical 1.0.0 implementation checkpoint.** The human approved the focused diagnostics plan and Dashboard/Display mockup, Collector/CVE retirement, 4,096-item inputs and bounded trace queue, responsive window/zoom/density, performance work and scoped generated-file cleanup. Existing Windows UX changes are integrated in an isolated worktree. [Scope](FEATURES_1.0.0.md) · [actual QA and remaining gates](QA_1.0.0.md). Older publication statements below are historical; 1.0.0 is not yet reported published. Existing public assets and user data are retained.

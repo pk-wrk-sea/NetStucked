@@ -1,5 +1,8 @@
 # Release and versioning register
 
+**2026-12-04 / 1.0.1 authorized preparation:** central version is 1.0.1. The human explicitly requested publication of the approved diagnostics corrections. [Scope](FEATURES_1.0.1.md) / [exact QA](QA_1.0.1.md). 1.0.0 remains Latest until actual publication; preserve all prior assets/tags and do not run Setup here.
+
+
 **2026-12-03 / 0.14.0 published as GitHub Latest:** Collector template/import, Data/Ping/Auth gates and five-sheet reports are released. 591 unit tests, actual WPF/owned SSH, exact helper limits/staging and all four required Windows CI runs PASS. Anonymous downloads verify all six assets and 2,738 Portable files; authentic 0.13.0 discovers Install v0.14.0 and both old/current clients stage the real public installer/helper without running Setup. [Immutable publication and actual checks](GITHUB_RELEASE_0.14.0_REPORT_2026-12-03.md), [scope](FEATURES_0.14.0.md), [QA/open manual gates](QA_0.14.0.md). Real vendor/AAA, physical DPI/accessibility and actual installed upgrade remain NOT TESTED; broader milestones remain open. Earlier preparation entries below are historical.
 
 **0.14.0 release preparation:** explicit human authorization, 2026-12-03. `UpdateHelperPayload.Inspect` is shared by production `CopyHelperAsync` and the automated exact-candidate helper gate (`scripts/Test-HelperPayload.ps1`), called by local Publish and both Windows workflows. Root CollectorRuntime exclusion, link/path checks and 1,000 files / 1 GiB / 4,096 entries are retained. Publication still requires measured candidate counts, byte-verified isolated staging and public checks. [Scope](FEATURES_0.14.0.md) / [QA](QA_0.14.0.md).
