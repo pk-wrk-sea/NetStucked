@@ -82,6 +82,21 @@ internal static partial class Program
                                 Require(LayoutRowReachable(row, window), $"{appearance}/{name}/{page}: complete first row is vertically reachable");
                             }
                         }
+                        if (page == "Port Test")
+                        {
+                            var hosts = Descendants<TextBox>(window).Single(b => AutomationProperties.GetName(b) == "Port test hosts or CIDR");
+                            await LayoutReveal(hosts, window);
+                            Require(LayoutRowReachable(hosts, window), $"{appearance}/{name}: Port host editor is fully reachable after pane-label wrapping");
+                            var ports = Descendants<TextBox>(window).Single(b => AutomationProperties.GetName(b) == "Ports to test");
+                            await LayoutReveal(ports, window);
+                            Require(LayoutRowReachable(ports, window), $"{appearance}/{name}: TCP ports editor is reachable");
+                            var stop = Descendants<Button>(window).Single(b => Equals(b.Content, "● Stop"));
+                            await LayoutReveal(stop, window);
+                            Require(LayoutRowReachable(stop, window), $"{appearance}/{name}: Port Stop remains reachable");
+                            var warning = Descendants<TextBlock>(window).Single(b => AutomationProperties.GetName(b) == "Port scan security warning");
+                            await LayoutReveal(warning, window);
+                            Require(LayoutRowReachable(warning, window) && warning.Text.StartsWith("* Warning: Port scanning"), $"{appearance}/{name}: complete red security warning is reachable");
+                        }
                         if (page == "Settings")
                         {
                             var plus = Descendants<Button>(window).Single(b => AutomationProperties.GetName(b) == "Zoom in application");

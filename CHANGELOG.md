@@ -4,6 +4,7 @@
 
 - Keep Traceroute/DNS/Subnet/Dashboard results reachable in short or zoomed windows with finite virtualized table viewports and correct outer scroll extents.
 - Wrap compact pane choices and unsigned-installer acknowledgement; adapt Updates action columns and complete captions.
+- Keep the entire Port warning/workspace scrollable in short windows so wrapped pane choices do not block the host/ports editors or Stop.
 - Add Settings Zoom plus, grouped percentage/minus controls and a flexible slider. Prioritize useful default columns while restoring saved diagnostic layouts; normalize secondary result toolbar icons.
 - Add native Light/Dark/window/zoom/text regression and exact-package CI gate. Preserve diagnostic engines, measurement semantics, install identity/path/logo, settings and older releases.
 - Scope/QA: docs/FEATURES_1.0.2.md / docs/QA_1.0.2.md.
