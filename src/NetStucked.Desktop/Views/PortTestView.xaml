@@ -1,11 +1,11 @@
 <UserControl x:Class="NetStucked.Desktop.Views.PortTestView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:b="clr-namespace:NetStucked.Desktop.Behaviors" Style="{StaticResource {x:Type UserControl}}">
-  <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><b:ViewportGrid ViewportHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*" MinHeight="280"/></Grid.RowDefinitions>
     <TextBlock Text="* Warning: Port scanning may be detected by your security team. Use only when necessary and exercise caution." Foreground="{DynamicResource DangerBrush}" FontSize="{DynamicResource TextSize12}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" AutomationProperties.Name="Port scan security warning"/>
-  <b:AdaptivePaneGrid Grid.Row="1" FirstLabel="Targets and ports" SecondLabel="Results" DetailLabel="History" b:SlideTrack.IsExpanded="{Binding AddressesExpanded}">
+  <b:AdaptivePaneGrid MinHeight="280" Grid.Row="1" FirstLabel="Targets and ports" SecondLabel="Results" DetailLabel="History" b:SlideTrack.IsExpanded="{Binding AddressesExpanded}">
     <Grid.ColumnDefinitions><ColumnDefinition Width="300"/><ColumnDefinition Width="10"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
     <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <Border Style="{StaticResource Card}">
-      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><b:ViewportGrid ViewportHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><b:ViewportGrid PreserveMinimumContent="True" ViewportHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <DockPanel><Button DockPanel.Dock="Right" Content="&#xE700;" Style="{StaticResource WideOnlyIcon}" Command="{Binding ToggleAddressesCommand}" AutomationProperties.Name="Toggle slide bar: addresses"/><TextBlock Text="TCP Endpoint Test" Style="{StaticResource Heading}" FontSize="{DynamicResource TextSize13}" Visibility="{b:PaneContentVisibility AddressesExpanded}"/></DockPanel>
         <Grid Grid.Row="1" Margin="0,12,0,10" Visibility="{b:PaneContentVisibility AddressesExpanded}"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
           <ComboBox b:Watermark.Text="Choose address template" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}" IsEnabled="{Binding CanEdit}" TextSearch.TextPath="Name" AutomationProperties.Name="Choose TCP endpoint template" ToolTip="Choose a saved address template" Margin="0,0,6,0">
@@ -72,5 +72,5 @@
       </Grid></Border>
     </b:ViewportGrid></ScrollViewer>
   </b:AdaptivePaneGrid>
-  </Grid>
+  </b:ViewportGrid></ScrollViewer>
 </UserControl>
