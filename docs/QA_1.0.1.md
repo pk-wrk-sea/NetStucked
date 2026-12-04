@@ -19,3 +19,7 @@ Evidence root: `artifacts/github-release/1.0.1/` in the isolated `netstucked-tra
 | Physical mixed-DPI/human accessibility, remote multi-hop, clean-machine Setup | NOT TESTED |
 
 No working-network probes or Setup will run. Successful owned fixtures do not prove remote acceptance. Current known limitations include occasional long UI heartbeat gaps, uncalibrated intermediate-hop RTT overhead, unsigned installer acknowledgement and open Windows/manual installation acceptance.
+
+## Preserved first CI attempt
+
+Source push run 47265676864 passed build/599 tests, active workflows, native-window and Traceroute checks, then failed the new sidebar QA because it assumed 300 ms was sufficient for a Background-priority validation callback behind large TextBox layout. Correct the QA synchronization to observe current valid Start/scope readiness with the existing bounded wait, then reset acknowledgement and retain the original scope/guard assertions. Apply the same completion wait before the optional mixed workload starts its large port scope. Production debounce/admission behavior is unchanged. Keep the original frozen candidate and failure logs; rebuild fresh source/package metadata after the QA-only correction and require new CI success.

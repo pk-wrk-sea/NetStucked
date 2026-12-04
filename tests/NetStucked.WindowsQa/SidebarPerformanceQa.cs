@@ -70,7 +70,10 @@ internal static partial class Program
                     vm.Port.ScopeAcknowledged = true;
                     Require(!vm.Port.ScopeAcknowledged, "Scope cannot be acknowledged before the latest input is validated");
                 }
-                await Task.Delay(300);
+                // The Background-priority validation tick may wait behind large TextBox layout
+                // on a slower runner. Observe completion instead of assuming a wall-clock delay.
+                await Until(() => { vm.Port.ScopeAcknowledged = true; return vm.Port.StartCommand.CanExecute(null); });
+                vm.Port.ScopeAcknowledged = false;
                 Require(vm.Port.RequiresScopeAcknowledgement, "Latest 4096-host/four-port input still requires explicit scope acknowledgement");
                 vm.Port.ScopeAcknowledged = true;
                 Require(vm.Port.StartCommand.CanExecute(null), "Latest bounded port scope becomes startable after validation and acknowledgement");
@@ -175,7 +178,7 @@ internal static partial class Program
         vm.Ping.TargetText = hosts;
         await vm.Ping.StartCommand.ExecuteAsync(null);
         vm.Port.TargetText = hosts; vm.Port.PortNumbers = "22,80,443,8443";
-        await Task.Delay(250); vm.Port.ScopeAcknowledged = true;
+        await Until(() => { vm.Port.ScopeAcknowledged = true; return vm.Port.StartCommand.CanExecute(null); });
         await vm.Port.StartCommand.ExecuteAsync(null);
         while (vm.TraceWorkspace.Sessions.Count < 5) { vm.Trace.Target = "127.0.0.1"; vm.TraceWorkspace.AddSessionCommand.Execute(null); }
         int traceNumber = 2;
