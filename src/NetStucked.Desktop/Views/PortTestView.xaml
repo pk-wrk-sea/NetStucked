@@ -46,12 +46,13 @@
         <b:ResultHeader Margin="3,0,3,10"><WrapPanel DockPanel.Dock="Right"><ComboBox ItemsSource="{Binding StatusFilters}" SelectedItem="{Binding StatusFilter}" Width="130" Margin="0,0,10,0" AutomationProperties.Name="Realtime status filter"/><Button Content="&#xE8B5;" Style="{StaticResource IconButton}" Click="FitResults_Click" AutomationProperties.Name="Fit Columns" Margin="0,0,8,0"/><Button Content="&#xE80A;" Style="{StaticResource IconButton}" Click="Columns_Click" AutomationProperties.Name="Configure realtime columns" Margin="0,0,8,0"/><Button Content="&#xE896;" Style="{StaticResource IconButton}" Command="{Binding ExportCommand}" AutomationProperties.Name="Export realtime results to CSV"/></WrapPanel><TextBlock Style="{StaticResource Heading}"><Run Text="Realtime Results "/><Run Text="{Binding TargetCount, StringFormat={}({0} endpoints)}" FontSize="{DynamicResource TextSize12}" FontWeight="Normal"/></TextBlock></b:ResultHeader>
         <DataGrid x:Name="ResultsGrid" Grid.Row="1" ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedRow}" b:GridTools.UnselectCommand="{Binding UnselectCommand}" RowStyle="{StaticResource StatusRow}" b:ColumnLayout.Store="{Binding Store}" b:ColumnLayout.Key="Port" FrozenColumnCount="2" AutomationProperties.Name="TCP Port Test Results">
           <DataGrid.Columns>
-            <b:CopyableTextColumn Header="#" Binding="{Binding Number}" Width="35"/>
             <DataGridTemplateColumn Header="Status" SortMemberPath="Status" Width="110"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Ellipse Width="8" Height="8" Fill="{Binding Status, Converter={StaticResource StatusBrush}}" Margin="0,0,6,0"/><TextBox Text="{Binding Status, Mode=OneWay}" Style="{StaticResource TableText}" Foreground="{Binding Status, Converter={StaticResource StatusBrush}}"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-            <b:CopyableTextColumn Header="Protocol" Binding="{Binding Protocol}" Width="70"/><b:CopyableTextColumn Header="Endpoint" Binding="{Binding Endpoint}" Width="160"/>
+            <b:CopyableTextColumn Header="Endpoint" Binding="{Binding Endpoint}" Width="160"/>
+            <b:CopyableTextColumn Header="Response (ms)" Binding="{Binding Last, StringFormat=0.##, TargetNullValue=—}" Width="100"/>
+            <b:CopyableTextColumn Header="#" Binding="{Binding Number}" Width="35"/>
+            <b:CopyableTextColumn Header="Protocol" Binding="{Binding Protocol}" Width="70"/>
             <b:CopyableTextColumn Header="Description" Binding="{Binding Description}" Width="110"/>
             <b:CopyableTextColumn Header="Resolved IP" Binding="{Binding ResolvedIp, TargetNullValue=—}" Width="130"/>
-            <b:CopyableTextColumn Header="Response (ms)" Binding="{Binding Last, StringFormat=0.##, TargetNullValue=—}" Width="100"/>
             <b:CopyableTextColumn Header="Avg (ms)" Binding="{Binding Average, StringFormat=0.##, TargetNullValue=—}" Width="80"/>
             <b:CopyableTextColumn Header="Min (ms)" Binding="{Binding Minimum, StringFormat=0.##, TargetNullValue=—}" Width="80"/>
             <b:CopyableTextColumn Header="Max (ms)" Binding="{Binding Maximum, StringFormat=0.##, TargetNullValue=—}" Width="80"/>

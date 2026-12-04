@@ -1,5 +1,10 @@
 [
   {
+    "Version": "1.0.2",
+    "Date": "2026-12-04",
+    "Notes": "Responsive layout corrections: keep Traceroute, DNS, Subnet and Dashboard results reachable in short or zoomed windows; correct nested scroll extents while retaining finite virtualized tables. Wrap Port History choices and the full unsigned-installer acknowledgement; adapt update actions to available width. Add Zoom plus and flexible controls, useful default column order and consistent secondary toolbar icons. Align Traceroute target actions. Preserve saved diagnostic layouts, network measurements, install identity/path/logo, user data and prior releases. Physical DPI/accessibility and clean-machine Setup acceptance remain open."
+  },
+  {
     "Version": "1.0.1",
     "Date": "2026-12-04",
     "Notes": "Restore the original themed Traceroute page and remove the desktop Queue/mode tabs. Add the approved sidebar edge toggle, MAC input-panel fold/resize controls and a red Port scanning security warning. Debounce large Port inputs with current-scope acknowledgement; suspend continuous table painting while hidden/minimized without stopping probes or losing selection. Preserve network measurement semantics, existing install identity/path/logo, user data and prior releases. Occasional UI stalls, remote multi-hop RTT calibration, physical DPI/accessibility and clean-machine Setup acceptance remain open."

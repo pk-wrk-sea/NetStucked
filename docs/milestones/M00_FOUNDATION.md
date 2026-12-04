@@ -1,5 +1,10 @@
 # M00 — Foundation and approved Live Ping / Traceroute
 
+**2026-12-04 / 1.0.2 implementation and publication authorized:** the human approved the reviewed responsive layout corrections and requested v1.0.2 publication. [Scope](../FEATURES_1.0.2.md) / [actual QA and remaining gates](../QA_1.0.2.md). Source/exact-package/CI/public verification is in progress; earlier local-only entries are historical. Preserve prior assets, installed data and original checkout; no Setup.
+
+**2026-12-04 defect follow-up:** local Traceroute target/action bottom alignment correction and actual geometry/native checks are tracked in [scope/QA](../TRACEROUTE_TARGET_ALIGNMENT_2026-12-04.md). Human/physical acceptance remains open.
+
+
 **2026-12-04 retained-UI follow-up:** requested MAC input-panel fold and Port scan caution are recorded in [scope and actual QA](../MAC_PORT_UI_2026-12-04.md); original diagnostic/DPI acceptance remains open.
 
 

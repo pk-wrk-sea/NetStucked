@@ -1,5 +1,10 @@
 # Implementation status — 2026-10-09
 
+**2026-12-04 / 1.0.2 implementation and publication authorized:** the human approved the reviewed responsive layout corrections and requested v1.0.2 publication. [Scope](FEATURES_1.0.2.md) / [actual QA and remaining gates](QA_1.0.2.md). Source/exact-package/CI/public verification is in progress; earlier local-only entries are historical. Preserve prior assets, installed data and original checkout; no Setup.
+
+**2026-12-04 / unreleased Traceroute target alignment correction:** the reported 1.0.1 button/editor mismatch was reproduced at 24 DIP. Bottom-align the action group; actual WPF geometry is now 0 DIP in wide layouts, with narrow wrapping retained. [Cause, before/after and QA](TRACEROUTE_TARGET_ALIGNMENT_2026-12-04.md). Published 1.0.1/installed app are unchanged.
+
+
 **2026-12-04 / 1.0.1 published as GitHub Latest:** approved Traceroute restoration, sidebar edge toggle, MAC panel controls and Port warning/validation/hidden-window fixes are released. Build/599 tests, four release CI runs, exact/native/controlled scale, all six anonymous assets and real 1.0.0/current updater/helper checks PASS. [Immutable source/assets and actual verification](GITHUB_RELEASE_1.0.1_REPORT_2026-12-04.md) / [QA/open gates](QA_1.0.1.md). Prior assets/tags, installed 1.0.0 and user data retained; no Setup. Physical/remote/manual and occasional UI-stall gates remain open. Earlier preparation entries below are historical.
 
 

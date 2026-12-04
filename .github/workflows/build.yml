@@ -23,6 +23,8 @@ jobs:
         run: dotnet tests/NetStucked.WindowsQa/bin/Release/net10.0-windows/NetStucked.WindowsQa.dll --window-ux-check artifacts/window-ux-qa
       - name: Verify original Traceroute theme and native loopback lifecycle
         run: dotnet tests/NetStucked.WindowsQa/bin/Release/net10.0-windows/NetStucked.WindowsQa.dll --traceroute-theme-check artifacts/traceroute-theme-qa
+      - name: Verify compact result reachability, text and zoom layouts
+        run: dotnet tests/NetStucked.WindowsQa/bin/Release/net10.0-windows/NetStucked.WindowsQa.dll --layout102-check artifacts/layout102-qa
       - name: Verify edge navigation, large-scope input and hidden-window presentation
         run: dotnet tests/NetStucked.WindowsQa/bin/Release/net10.0-windows/NetStucked.WindowsQa.dll --sidebar-performance-check artifacts/sidebar-performance-qa
       - run: dotnet publish src/NetStucked.Desktop/NetStucked.Desktop.csproj -c Release -r win-x64 --self-contained true -o artifacts/publish/win-x64
