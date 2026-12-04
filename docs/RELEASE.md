@@ -1,5 +1,7 @@
 # Release operations
 
+**2026-12-04 / 1.0.2 implementation and publication authorized:** the human approved the reviewed responsive layout corrections and requested v1.0.2 publication. [Scope](FEATURES_1.0.2.md) / [actual QA and remaining gates](QA_1.0.2.md). Source/exact-package/CI/public verification is in progress; earlier local-only entries are historical. Preserve prior assets, installed data and original checkout; no Setup.
+
 **Current GitHub Latest: 0.13.0 (2026-11-09).** [Immutable source/assets, four Windows CI runs, public downloads and real updater/helper verification](GITHUB_RELEASE_0.13.0_REPORT_2026-11-09.md). Installed 0.12.0/0.12.1 still require one explicit manual Setup upgrade; no Setup ran in QA. Live Threat Vault/real SmartConsole, physical DPI/accessibility and actual installation acceptance remain open. Older Latest statements below are dated history.
 
 **Current GitHub Latest: 0.12.2 (2026-10-22).** [Source/assets, 527 tests, exact/public/native results and old-client limitation](GITHUB_RELEASE_0.12.2_REPORT_2026-10-22.md). After any runtime/dependency layout change, verify the full installed baseline helper staging, not only release discovery/download. Preserve failing evidence; do not run Setup without the separately authorized machine acceptance environment.

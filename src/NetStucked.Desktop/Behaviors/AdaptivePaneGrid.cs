@@ -21,7 +21,7 @@ public sealed class AdaptivePaneGrid : Grid
     public string SecondLabel { get; set; } = "Results";
     public double CompactBelow { get; set; } = 760;
 
-    private readonly StackPanel _choices = new() { Orientation = Orientation.Horizontal, Margin = new(0, 0, 0, 5) };
+    private readonly WrapPanel _choices = new() { Orientation = Orientation.Horizontal, Margin = new(0, 0, 0, 5) };
     private readonly RadioButton _firstChoice = new(), _secondChoice = new();
     private UIElement? _first, _second, _actions;
     private GridSplitter? _splitter;
