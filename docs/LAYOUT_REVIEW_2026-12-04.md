@@ -1,5 +1,7 @@
 # Layout review — 2026-12-04 (proposals only)
 
+Subsequent human authorization approved implementation and v1.0.2 publication. [Implemented scope](FEATURES_1.0.2.md) / [published verification](GITHUB_RELEASE_1.0.2_REPORT_2026-12-04.md). The review below is the historical pre-implementation snapshot.
+
 The human requested another layout review and suggestions. This record does not approve or implement the proposals below. The reviewed local source includes the preceding one-property Traceroute target/action alignment correction; it is not the exact published 1.0.1 binary. No further production code change, version bump, commit, push, publication or Setup execution was performed for this review.
 
 ## Scope and evidence

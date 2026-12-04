@@ -1,5 +1,7 @@
 # M00 — Foundation and approved Live Ping / Traceroute
 
+**2026-12-04 / 1.0.2 published as GitHub Latest:** responsive result/Port input/Updates/Zoom corrections are released. Final 599 tests, 422 native layout assertions, retained exact/native checks and four final release CI runs PASS. Six anonymous public assets, actual 1.0.1/current updater and installer/helper staging verified; 132 older assets, 34 tag refs, installed baseline and original dirty checkout preserved. [Immutable source/assets and actual verification](../GITHUB_RELEASE_1.0.2_REPORT_2026-12-04.md) / [QA and open physical/manual gates](../QA_1.0.2.md). No Setup; earlier preparation entries below are historical.
+
 **2026-12-04 / 1.0.2 implementation and publication authorized:** the human approved the reviewed responsive layout corrections and requested v1.0.2 publication. [Scope](../FEATURES_1.0.2.md) / [actual QA and remaining gates](../QA_1.0.2.md). Source/exact-package/CI/public verification is in progress; earlier local-only entries are historical. Preserve prior assets, installed data and original checkout; no Setup.
 
 **2026-12-04 defect follow-up:** local Traceroute target/action bottom alignment correction and actual geometry/native checks are tracked in [scope/QA](../TRACEROUTE_TARGET_ALIGNMENT_2026-12-04.md). Human/physical acceptance remains open.

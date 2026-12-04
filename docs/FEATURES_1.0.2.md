@@ -19,9 +19,9 @@ Human instruction on 2026-12-04: implement the preceding layout review and publi
 - [x] Native WPF Light/Dark matrix across nine window/zoom/text profiles; actual/owned-fixture first rows reachable, complete pane labels and Updates text, Zoom actions, no binding errors.
 - [x] Saved column order and 4,096-row selection/finite realization regression.
 - [x] Existing native-window, original Traceroute/owned loopback, sidebar/performance and active-workflow checks.
-- [ ] Frozen exact Portable/helper limits, staged-byte verification, native EXE and retired-runtime checks.
-- [ ] Reviewed source push/PR/main CI and tagged exact Portable-to-Installer workflow.
-- [ ] Six real anonymous public assets, preserved older tags/assets, actual 1.0.1/current updater and installer/helper staging without Setup.
+- [x] Frozen exact Portable/helper limits, staged-byte verification, native EXE and retired-runtime checks.
+- [x] Reviewed source push/PR/main CI and tagged exact Portable-to-Installer workflow.
+- [x] Six real anonymous public assets, preserved older tags/assets, actual 1.0.1/current updater and installer/helper staging without Setup.
 - [ ] Human physical mixed-DPI/accessibility and clean-machine Setup acceptance (separate, not inferred from rendering).
 
 Evidence and actual results: [QA_1.0.2](QA_1.0.2.md). The [preceding review](LAYOUT_REVIEW_2026-12-04.md) remains a historical proposal/evidence record. Network engines, RTT/loss semantics, secrets, settings schema and provider integrations are outside this layout correction.

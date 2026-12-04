@@ -1,13 +1,13 @@
 # Changelog
 
-## 1.0.2 — 2026-12-04 (release preparation)
+## 1.0.2 — 2026-12-04 (published)
 
 - Keep Traceroute/DNS/Subnet/Dashboard results reachable in short or zoomed windows with finite virtualized table viewports and correct outer scroll extents.
 - Wrap compact pane choices and unsigned-installer acknowledgement; adapt Updates action columns and complete captions.
 - Keep the entire Port warning/workspace scrollable in short windows so wrapped pane choices do not block the host/ports editors or Stop.
 - Add Settings Zoom plus, grouped percentage/minus controls and a flexible slider. Prioritize useful default columns while restoring saved diagnostic layouts; normalize secondary result toolbar icons.
 - Add native Light/Dark/window/zoom/text regression and exact-package CI gate. Preserve diagnostic engines, measurement semantics, install identity/path/logo, settings and older releases.
-- Scope/QA: docs/FEATURES_1.0.2.md / docs/QA_1.0.2.md.
+- Scope/QA: docs/FEATURES_1.0.2.md / docs/QA_1.0.2.md. Published as Latest with 599 tests, 422 native layout assertions, four final release CI runs and all six public downloads verified; actual 1.0.1/current updater/helper staging passes without Setup. See docs/GITHUB_RELEASE_1.0.2_REPORT_2026-12-04.md.
 
 
 - Align the target action group with the Target editor bottom; retain narrow wrapping. Actual wide-layout offset corrected from 24 DIP to 0 DIP. See docs/TRACEROUTE_TARGET_ALIGNMENT_2026-12-04.md.
