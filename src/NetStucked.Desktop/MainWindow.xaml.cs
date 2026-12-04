@@ -28,7 +28,12 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) => SystemEvents.DisplaySettingsChanged -= DisplayChanged;
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => WindowWorkArea.RefreshMinimum(this)));
-        StateChanged += (_, _) => { if (WindowState != WindowState.Minimized) _lastVisibleState = WindowState; };
+        StateChanged += (_, _) =>
+        {
+            if (WindowState != WindowState.Minimized) _lastVisibleState = WindowState;
+            UpdateWindowPresentation();
+        };
+        IsVisibleChanged += (_, _) => UpdateWindowPresentation();
         PreviewKeyDown += (_, e) =>
         {
             if (Keyboard.Modifiers is not (ModifierKeys.Control or (ModifierKeys.Control | ModifierKeys.Shift)) || DataContext is not MainViewModel vm) return;
@@ -53,6 +58,9 @@ public partial class MainWindow : Window
         if (DataContext is MainViewModel vm) vm.SetNavigationWidth(e.NewSize.Width);
         ShellSubtitle.Visibility = DarkModeLabel.Visibility = e.NewSize.Width <= 640 ? Visibility.Collapsed : Visibility.Visible;
     }
+
+    private void UpdateWindowPresentation() =>
+        (DataContext as MainViewModel)?.SetWindowPresentationActive(IsVisible && WindowState != WindowState.Minimized);
 
     private void DisplayChanged(object? sender, EventArgs e) =>
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => { if (IsVisible) WindowWorkArea.EnsureVisible(this); }));

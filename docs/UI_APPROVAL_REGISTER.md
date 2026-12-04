@@ -1,5 +1,17 @@
 # UI approval register
 
+**2026-12-04 / 1.0.1 publication extension:** human explicitly requested publishing the already-approved Traceroute restoration, edge navigation, MAC panel controls and Port caution/performance corrections. [Scope/acceptance](FEATURES_1.0.1.md); this supersedes local-only delivery status, not remaining manual gates.
+
+
+**2026-12-04 MAC/Port approval:** human requested the missing MAC Checker slide-panel toggle and a red/asterisk warning about potential security-team detection of Port scanning. [Implementation and actual QA](MAC_PORT_UI_2026-12-04.md). No additional screen approval is inferred.
+
+
+**2026-12-04 sidebar approval:** human selected option 3, edge tab (แท็บติดขอบ), from the four sidebar-collapse alternatives and instructed implementation. [Scope, actual renders and acceptance](SIDEBAR_PERFORMANCE_2026-12-04.md). This replaces only the previous full-width Menu toggle, retaining navigation/branding and narrow overlays.
+
+
+**2026-12-04 human override:** original Traceroute page only; remove the 1.0.0 Queue page and outer Sessions/Queue mode tabs. Keep the original destination tabs/five-session bound and theme. [Revision/QA](TRACEROUTE_REVISION_2026-12-04.md). Earlier queue approval below is historical.
+
+
 **2026-12-03 / 1.0.0 published as GitHub Latest.** Approved diagnostics/Dashboard/Display scope implemented: Collector/CVE desktop retirement, 4,096-item inputs and bounded trace queue, responsive window/zoom/density and measured UI work. Release build/599 tests, exact 15-minute WPF/owned loopback, four CI runs, anonymous Portable/Setup downloads and actual 0.14.0/current updater/helper checks PASS. [Immutable release and exact evidence](GITHUB_RELEASE_1.0.0_REPORT_2026-12-03.md) · [QA/open limits](QA_1.0.0.md). Generated cleanup removed 405,422,372 bytes; broader duplicate cleanup policy-rejected. Public assets/tags/user data retained, no Setup. Physical mixed-DPI/human/clean-machine gates remain open; no broad milestone completion inferred.
 
 **Historical 1.0.0 implementation checkpoint.** The human approved the focused diagnostics plan and Dashboard/Display mockup, Collector/CVE retirement, 4,096-item inputs and bounded trace queue, responsive window/zoom/density, performance work and scoped generated-file cleanup. Existing Windows UX changes are integrated in an isolated worktree. [Scope](FEATURES_1.0.0.md) · [actual QA and remaining gates](QA_1.0.0.md). Older publication statements below are historical; 1.0.0 is not yet reported published. Existing public assets and user data are retained.

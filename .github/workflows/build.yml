@@ -21,6 +21,10 @@ jobs:
         run: dotnet tests/NetStucked.WindowsQa/bin/Release/net10.0-windows/NetStucked.WindowsQa.dll --official100-check artifacts/official100-qa 60
       - name: Verify native window placement and responsive active pages
         run: dotnet tests/NetStucked.WindowsQa/bin/Release/net10.0-windows/NetStucked.WindowsQa.dll --window-ux-check artifacts/window-ux-qa
+      - name: Verify original Traceroute theme and native loopback lifecycle
+        run: dotnet tests/NetStucked.WindowsQa/bin/Release/net10.0-windows/NetStucked.WindowsQa.dll --traceroute-theme-check artifacts/traceroute-theme-qa
+      - name: Verify edge navigation, large-scope input and hidden-window presentation
+        run: dotnet tests/NetStucked.WindowsQa/bin/Release/net10.0-windows/NetStucked.WindowsQa.dll --sidebar-performance-check artifacts/sidebar-performance-qa
       - run: dotnet publish src/NetStucked.Desktop/NetStucked.Desktop.csproj -c Release -r win-x64 --self-contained true -o artifacts/publish/win-x64
       - name: Verify retired runtimes are absent from production payload
         shell: pwsh

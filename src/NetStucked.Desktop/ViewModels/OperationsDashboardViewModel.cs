@@ -20,7 +20,6 @@ public sealed partial class OperationsDashboardViewModel : ObservableObject
     public ObservableCollection<DiagnosticJobRow> Jobs { get; } = [new("Live Ping"), new("Traceroute"), new("Port Test"), new("DNS Resolver"), new("MAC Checker")];
     public ObservableCollection<DiagnosticAttention> Attention { get; } = [];
     [ObservableProperty] private int _runningJobs;
-    [ObservableProperty] private int _queuedTargets;
     [ObservableProperty] private string _updated = "No probes started";
     public OperationsDashboardViewModel(MainViewModel owner) => _owner = owner;
     [RelayCommand] private void Open(string? page) { if (page is not null) _owner.NavigateCommand.Execute(page); }
@@ -32,13 +31,12 @@ public sealed partial class OperationsDashboardViewModel : ObservableObject
         var ping = _owner.Ping.DiagnosticsSnapshot();
         var port = _owner.Port.DiagnosticsSnapshot();
         Jobs[0].Scope = $"{ping.Count:N0} targets"; Jobs[0].Status = _owner.Ping.State.ToString();
-        Jobs[1].Scope = $"{_owner.TraceWorkspace.Sessions.Count(s => s.IsActive)} sessions · {_owner.TraceWorkspace.Queue.Active} queue workers";
-        Jobs[1].Status = _owner.TraceWorkspace.Queue.IsRunning ? _owner.TraceWorkspace.Queue.Message : _owner.TraceWorkspace.IsActive ? "Running" : "Idle";
+        Jobs[1].Scope = $"{_owner.TraceWorkspace.Sessions.Count(s => s.IsActive)} active traces";
+        Jobs[1].Status = _owner.TraceWorkspace.IsActive ? "Running" : "Idle";
         Jobs[2].Scope = $"{port.Count:N0} endpoints"; Jobs[2].Status = _owner.Port.State.ToString();
         Jobs[3].Scope = $"{_owner.Dns.Results.Count:N0} results"; Jobs[3].Status = _owner.Dns.Message;
         Jobs[4].Scope = $"{_owner.Mac.Results.Count:N0} results"; Jobs[4].Status = _owner.Mac.Message;
         RunningJobs = new[] { _owner.Ping.IsActive, _owner.TraceWorkspace.IsActive, _owner.Port.IsActive, _owner.Dns.IsRunning, _owner.Mac.IsRunning }.Count(active => active);
-        QueuedTargets = _owner.TraceWorkspace.Queue.Pending;
         var attention = ping.Where(r => r.Sent > 0 && r.Status is "Unreachable" or "Warn")
             .Take(100).Select(r => new DiagnosticAttention("Live Ping", r.Host, r.Status == "Unreachable" ? "No ICMP reply" : "RTT / loss threshold"))
             .Concat(port.Where(r => r.Attempts > 0 && r.Status is "Timeout" or "Refused" or "Error").Take(100).Select(r => new DiagnosticAttention("Port Test", r.Host, r.Status)))

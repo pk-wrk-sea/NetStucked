@@ -1,5 +1,17 @@
 # Implementation status — 2026-10-09
 
+**2026-12-04 / 1.0.1 publication authorized:** human instructed publishing the approved Traceroute/sidebar/performance/MAC/Port corrections. [Scope](FEATURES_1.0.1.md) / [exact release QA](QA_1.0.1.md). Publication remains pending verification; older local-only entries below are historical.
+
+
+**2026-12-04 / unreleased MAC/Port UI follow-up:** added the requested MAC input-panel fold/splitter and a wrapping red Port scan security warning. [Scope and actual WPF QA](MAC_PORT_UI_2026-12-04.md); no engine/provider changes or installed update.
+
+
+**2026-12-04 / approved edge sidebar and performance review (unreleased):** human selected option 3 (edge tab). Implemented the theme-aware edge toggle, coalesced Port validation and hidden/minimized continuous-presentation suspension. [Measured evidence, review priorities and open acceptance](SIDEBAR_PERFORMANCE_2026-12-04.md). Public version/installed profile unchanged.
+
+
+**2026-12-04 / unreleased Traceroute correction:** human explicitly selected the original page only and removal of Queue. Desktop Queue/mode tabs and Dashboard queue summary are removed; original continuous destination tabs remain. [Scope and actual QA](TRACEROUTE_REVISION_2026-12-04.md). Public 1.0.0 and installed data are unchanged.
+
+
 **2026-12-03 / 1.0.0 published as GitHub Latest.** Approved diagnostics/Dashboard/Display scope implemented: Collector/CVE desktop retirement, 4,096-item inputs and bounded trace queue, responsive window/zoom/density and measured UI work. Release build/599 tests, exact 15-minute WPF/owned loopback, four CI runs, anonymous Portable/Setup downloads and actual 0.14.0/current updater/helper checks PASS. [Immutable release and exact evidence](GITHUB_RELEASE_1.0.0_REPORT_2026-12-03.md) · [QA/open limits](QA_1.0.0.md). Generated cleanup removed 405,422,372 bytes; broader duplicate cleanup policy-rejected. Public assets/tags/user data retained, no Setup. Physical mixed-DPI/human/clean-machine gates remain open; no broad milestone completion inferred.
 
 **Historical 1.0.0 implementation checkpoint.** The human approved the focused diagnostics plan and Dashboard/Display mockup, Collector/CVE retirement, 4,096-item inputs and bounded trace queue, responsive window/zoom/density, performance work and scoped generated-file cleanup. Existing Windows UX changes are integrated in an isolated worktree. [Scope](FEATURES_1.0.0.md) · [actual QA and remaining gates](QA_1.0.0.md). Older publication statements below are historical; 1.0.0 is not yet reported published. Existing public assets and user data are retained.

@@ -37,9 +37,24 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _sidebarExpanded = true;
     private bool _narrowNavigation;
     private bool _navigationOverlay;
+    private bool _windowPresentationActive = true;
     public bool ShowNavigationLabels => _narrowNavigation ? _navigationOverlay : SidebarExpanded;
     public double NavigationWidth => _narrowNavigation || !SidebarExpanded ? 64 : 220;
     public double NavigationPanelWidth => ShowNavigationLabels ? 220 : 64;
+
+    public void SetWindowPresentationActive(bool active)
+    {
+        if (_windowPresentationActive == active) return;
+        _windowPresentationActive = active;
+        UpdatePresentation();
+    }
+
+    private void UpdatePresentation()
+    {
+        Ping.SetPresentationActive(_windowPresentationActive && ReferenceEquals(CurrentPage, Ping));
+        TraceWorkspace.SetPresentationActive(_windowPresentationActive && ReferenceEquals(CurrentPage, TraceWorkspace));
+        Port.SetPresentationActive(_windowPresentationActive && ReferenceEquals(CurrentPage, Port));
+    }
 
     public void SetNavigationWidth(double clientWidth)
     {
@@ -89,7 +104,7 @@ public partial class MainViewModel : ObservableObject
         Ping.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Ping.IsActive)) OnPropertyChanged(nameof(IsPingActive)); };
         TraceWorkspace.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(TraceWorkspace.IsActive)) OnPropertyChanged(nameof(IsTraceActive)); };
         Port.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Port.IsActive)) OnPropertyChanged(nameof(IsPortActive)); };
-        _activity = new DispatcherTimer(TimeSpan.FromMilliseconds(150), DispatcherPriority.Background, (_, _) => { Ping.UpdateState(); TraceWorkspace.UpdateStates(); Port.UpdateState(); if (SelectedPage == "Dashboard") Operations.Refresh(); }, Dispatcher.CurrentDispatcher);
+        _activity = new DispatcherTimer(TimeSpan.FromMilliseconds(150), DispatcherPriority.Background, (_, _) => { Ping.UpdateState(); TraceWorkspace.UpdateStates(); Port.UpdateState(); if (_windowPresentationActive && SelectedPage == "Dashboard") Operations.Refresh(); }, Dispatcher.CurrentDispatcher);
         _activity.Start();
     }
     [RelayCommand]
@@ -112,11 +127,10 @@ public partial class MainViewModel : ObservableObject
             _ => new PlaceholderViewModel("Pending - Coming Soon")
         };
         PageSubtitle = page switch { "Live Ping" => "Ping multiple hosts or subnets and monitor response in real time", "Traceroute" => "Trace route hops and monitor path response in real time", "Port Test" => "Test TCP ports across hosts and subnets", "DNS Resolver" => "Look up selected DNS records through system or custom resolvers", "Subnet Calculator" => "Calculate IPv4 subnet ranges as you type", "MAC Checker" => "Look up registered vendors through MACVendors.com", "Updates" => "Manage application versions", "Settings" => "Appearance and application preferences", _ => "" };
-        Ping.SetPresentationActive(ReferenceEquals(CurrentPage, Ping)); TraceWorkspace.SetPresentationActive(ReferenceEquals(CurrentPage, TraceWorkspace));
+        UpdatePresentation();
         if (page == "Config Collector") PageSubtitle = "Import devices, verify Data / Ping / Auth, then collect read-only Cisco configurations";
         if (page == "Dashboard") { PageSubtitle = "Current diagnostics and observed results"; Operations.Refresh(true); }
         if (page == "CVE Checker | IPS") PageSubtitle = "Import VA reports and compare IPS signature coverage from Palo Alto and Check Point sources";
-        Port.SetPresentationActive(ReferenceEquals(CurrentPage, Port));
     }
     public async Task ShutdownAsync() { _activity.Stop(); await Task.WhenAll(Ping.DisposeAsync().AsTask(), TraceWorkspace.DisposeAsync().AsTask(), Port.DisposeAsync().AsTask(), Updates.DisposeAsync().AsTask(), Dns.DisposeAsync().AsTask(), Mac.DisposeAsync().AsTask(), StopLegacyAsync()); await Ping.Store.SaveAsync(); }
     private async Task StopLegacyAsync()
@@ -131,7 +145,6 @@ public partial class MainViewModel : ObservableObject
     {
         if (TraceWorkspace.RemoveSessionCommand.ExecutionTask is { } closing) await closing;
         await Task.WhenAll(Ping.StopForUpdateAsync(), Port.StopForUpdateAsync(), Task.WhenAll(TraceWorkspace.Sessions.ToArray().Select(s => s.StopForUpdateAsync())));
-        await TraceWorkspace.Queue.StopForUpdateAsync();
         await TraceWorkspace.StopMetadataAsync();
         await Task.WhenAll(Dns.StopForUpdateAsync(), Mac.StopForUpdateAsync(), StopLegacyAsync());
         Ping.Store.Preferences.TraceTarget = Trace.Target;

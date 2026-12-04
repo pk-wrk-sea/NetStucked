@@ -1,5 +1,14 @@
 # M00 — Foundation and approved Live Ping / Traceroute
 
+**2026-12-04 retained-UI follow-up:** requested MAC input-panel fold and Port scan caution are recorded in [scope and actual QA](../MAC_PORT_UI_2026-12-04.md); original diagnostic/DPI acceptance remains open.
+
+
+**2026-12-04 sidebar/performance follow-up:** approved edge tab and measured large-input/hidden-window optimizations are tracked in [revision and acceptance](../SIDEBAR_PERFORMANCE_2026-12-04.md); broader DoD remains open.
+
+
+**2026-12-04 human override:** restore the original Traceroute workspace and remove desktop Queue/mode tabs; retain original continuous destination sessions. [Acceptance and actual checks](../TRACEROUTE_REVISION_2026-12-04.md). This supersedes only the queue portion of the prior extension.
+
+
 **1.0.0 human extension (2026-12-03):** approved 4,096-item diagnostics, bounded queue, Dashboard/Display and measured performance scope is tracked in [FEATURES_1.0.0](../FEATURES_1.0.0.md) and [QA_1.0.0](../QA_1.0.0.md). Earlier target/version/UI boundaries below are historical for those named changes only. Physical/remote/clean-machine and human acceptance remain open.
 
 ## 1. Milestone and version

@@ -87,6 +87,14 @@ jobs:
             dotnet (Join-Path $qa NetStucked.WindowsQa.dll) artifacts/release/windows-qa 0 artifacts/release/publish
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ([Version]$env:APP_VERSION -ge [Version]'1.0.1') {
+            dotnet (Join-Path $qa NetStucked.WindowsQa.dll) --traceroute-theme-check artifacts/release/traceroute-theme-qa
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            dotnet (Join-Path $qa NetStucked.WindowsQa.dll) --sidebar-performance-check artifacts/release/sidebar-performance-qa
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            dotnet (Join-Path $qa NetStucked.WindowsQa.dll) --window-ux-check artifacts/release/window-ux-qa
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
           & ./scripts/SmokePublished.ps1 -PublishDirectory artifacts/release/publish
           if ([Version]$env:APP_VERSION -ge [Version]'0.8.0') {
             dotnet (Join-Path $qa NetStucked.WindowsQa.dll) --native-monitor-check artifacts/release/native-monitor-qa artifacts/release/publish/NetStucked.exe
@@ -180,6 +188,9 @@ jobs:
           path: |
             artifacts/release/test-results
             artifacts/release/windows-qa
+            artifacts/release/traceroute-theme-qa
+            artifacts/release/sidebar-performance-qa
+            artifacts/release/window-ux-qa
             artifacts/release/ips-coverage-qa
             artifacts/release/native-monitor-qa
             artifacts/release/collector-cisco-ssh-qa
