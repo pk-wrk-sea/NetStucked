@@ -1,5 +1,7 @@
 # Milestone index — 2026-10-09
 
+**2026-12-04 / 1.0.2 published as GitHub Latest:** responsive result/Port input/Updates/Zoom corrections are released. Final 599 tests, 422 native layout assertions, retained exact/native checks and four final release CI runs PASS. Six anonymous public assets, actual 1.0.1/current updater and installer/helper staging verified; 132 older assets, 34 tag refs, installed baseline and original dirty checkout preserved. [Immutable source/assets and actual verification](GITHUB_RELEASE_1.0.2_REPORT_2026-12-04.md) / [QA and open physical/manual gates](QA_1.0.2.md). No Setup; earlier preparation entries below are historical.
+
 **2026-12-04 / 1.0.2 implementation and publication authorized:** the human approved the reviewed responsive layout corrections and requested v1.0.2 publication. [Scope](FEATURES_1.0.2.md) / [actual QA and remaining gates](QA_1.0.2.md). Source/exact-package/CI/public verification is in progress; earlier local-only entries are historical. Preserve prior assets, installed data and original checkout; no Setup.
 
 **2026-12-04 / unreleased Traceroute target alignment correction:** the reported 1.0.1 button/editor mismatch was reproduced at 24 DIP. Bottom-align the action group; actual WPF geometry is now 0 DIP in wide layouts, with narrow wrapping retained. [Cause, before/after and QA](TRACEROUTE_TARGET_ALIGNMENT_2026-12-04.md). Published 1.0.1/installed app are unchanged.

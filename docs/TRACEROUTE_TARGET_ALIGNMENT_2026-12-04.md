@@ -1,5 +1,7 @@
 # Traceroute target/action alignment — 2026-12-04 (unreleased)
 
+Included in published [v1.0.2](GITHUB_RELEASE_1.0.2_REPORT_2026-12-04.md) under the later human release instruction. The local-only statements below describe the preceding defect investigation.
+
 The human reported that Traceroute's Target editor and Settings/Start/Pause/Stop did not align in the supplied 1.0.1 screenshot. The installed executable was verified as `1.0.1+19a231069bd19b3b5ebcac7d91263f280dbed125`; it is left intact. This is a local defect correction, not a new version/publication or an overwrite of the immutable 1.0.1 release.
 
 ## Cause and correction

@@ -1,12 +1,16 @@
-# NetStucked 1.0.1
+# NetStucked 1.0.2
 
-Windows x64 network diagnostics with C# / WPF / .NET 10. Latest verified release: [NetStucked 1.0.1](https://github.com/pk-wrk-sea/NetStucked/releases/tag/v1.0.1). [Exact public assets, updater verification and remaining acceptance](docs/GITHUB_RELEASE_1.0.1_REPORT_2026-12-04.md).
+Windows x64 network diagnostics with C# / WPF / .NET 10. Latest verified release: [NetStucked 1.0.2](https://github.com/pk-wrk-sea/NetStucked/releases/tag/v1.0.2). [Exact public assets, updater verification and remaining acceptance](docs/GITHUB_RELEASE_1.0.2_REPORT_2026-12-04.md).
 
 Active tools: Dashboard, Live Ping, Traceroute (five independent continuous sessions), TCP Port Test, Subnet Calculator, DNS Resolver, MAC Checker, Settings and Updates & Recovery. Config Collector and CVE Checker are retired. Their historical user data is preserved; Python/Netmiko, SSH transports and WebView2 are no longer bundled.
 
 Lists accept up to 4,096 entries. Rate, concurrency and expanded-check limits are separate: large lists do not mean simultaneous probes to every entry. Dashboard only summarizes explicitly started work; ICMP silence does not prove a service outage. Display settings include monitor-fitted window sizes, 80–150% app zoom and table density.
 
-[1.0.1 scope](docs/FEATURES_1.0.1.md) · [verification and limitations](docs/QA_1.0.1.md) · [GitHub releases](https://github.com/pk-wrk-sea/NetStucked/releases)
+[1.0.2 scope](docs/FEATURES_1.0.2.md) · [verification and limitations](docs/QA_1.0.2.md) · [GitHub releases](https://github.com/pk-wrk-sea/NetStucked/releases)
+
+Use **Updates & Recovery → Check for Updates → Install v1.0.2**, or download the self-contained [Installer](https://github.com/pk-wrk-sea/NetStucked/releases/download/v1.0.2/NetStucked-1.0.2-win-x64-setup.exe) / [Portable ZIP](https://github.com/pk-wrk-sea/NetStucked/releases/download/v1.0.2/NetStucked-1.0.2-win-x64-portable.zip). The actual 1.0.1 updater discovers this release. Installer is unsigned and requires acknowledgement; no Setup was run during verification.
+
+1.0.2 keeps results and Port input controls reachable in short/zoomed windows, wraps complete update acknowledgements/actions, adds Zoom plus and preserves saved diagnostic column layouts. Final 599 unit tests, 422 native layout assertions and all four release CI runs pass. Physical DPI/human accessibility and clean-machine installation remain open.
 
 ## Historical release notes
 
