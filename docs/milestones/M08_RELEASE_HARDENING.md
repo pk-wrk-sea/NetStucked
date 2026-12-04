@@ -77,6 +77,8 @@ Run current automated suite, relevant regression/fault/compatibility tests, exac
 
 ## 16. Definition of Done
 
+- [x] Explicitly authorized 1.0.1 release slice: reviewed source/tag, four release CI runs, exact/helper/native checks, six public assets and real old/current updater staging verified without Setup. [Actual evidence and remaining limits](../GITHUB_RELEASE_1.0.1_REPORT_2026-12-04.md).
+
 - [x] Authorized 1.0.0 owned/native/exact-package release slice verified: 599 tests, 4,096-target 15-minute workload, public assets/updater/helper and generated cleanup. [Exact results and required remaining physical/remote/clean-machine acceptance](../GITHUB_RELEASE_1.0.0_REPORT_2026-12-03.md).
 
 - [ ] Release scope/matrix and measurable acceptance criteria agreed.

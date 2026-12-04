@@ -1,5 +1,8 @@
 # Traceroute revision — 2026-12-04 (unreleased)
 
+**Later publication checkpoint:** these approved local changes are now published in 1.0.1 under the explicit release instruction. [Final release verification](GITHUB_RELEASE_1.0.1_REPORT_2026-12-04.md). Local-only/version wording below records the earlier checkpoint; manual/open gates are retained.
+
+
 ## Human decision
 
 After reporting an inconsistent Dark theme and questioning the extra Sessions/Queue modes, the human explicitly selected: "ใช้หน้า Traceroute เดิมอย่างเดียว ตัด Queue ออก" (keep the original Traceroute page only; remove Queue). This supersedes only the desktop trace queue added in 1.0.0. The original destination tabs, independent continuous traces and five-session bound remain approved. Published 1.0.0 source/assets and the original approved PNGs remain unchanged.

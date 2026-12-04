@@ -1,12 +1,12 @@
-# NetStucked 1.0.0
+# NetStucked 1.0.1
 
-Windows x64 network diagnostics with C# / WPF / .NET 10. Latest verified release: [NetStucked 1.0.0](https://github.com/pk-wrk-sea/NetStucked/releases/tag/v1.0.0). [Exact public assets, updater verification and remaining acceptance](docs/GITHUB_RELEASE_1.0.0_REPORT_2026-12-03.md).
+Windows x64 network diagnostics with C# / WPF / .NET 10. Latest verified release: [NetStucked 1.0.1](https://github.com/pk-wrk-sea/NetStucked/releases/tag/v1.0.1). [Exact public assets, updater verification and remaining acceptance](docs/GITHUB_RELEASE_1.0.1_REPORT_2026-12-04.md).
 
-Active tools: Dashboard, Live Ping, Traceroute (manual sessions and bounded one-shot queue), TCP Port Test, Subnet Calculator, DNS Resolver, MAC Checker, Settings and Updates & Recovery. Config Collector and CVE Checker are retired. Their historical user data is preserved; Python/Netmiko, SSH transports and WebView2 are no longer bundled.
+Active tools: Dashboard, Live Ping, Traceroute (five independent continuous sessions), TCP Port Test, Subnet Calculator, DNS Resolver, MAC Checker, Settings and Updates & Recovery. Config Collector and CVE Checker are retired. Their historical user data is preserved; Python/Netmiko, SSH transports and WebView2 are no longer bundled.
 
 Lists accept up to 4,096 entries. Rate, concurrency and expanded-check limits are separate: large lists do not mean simultaneous probes to every entry. Dashboard only summarizes explicitly started work; ICMP silence does not prove a service outage. Display settings include monitor-fitted window sizes, 80–150% app zoom and table density.
 
-[1.0.0 scope](docs/FEATURES_1.0.0.md) · [verification and limitations](docs/QA_1.0.0.md) · [GitHub releases](https://github.com/pk-wrk-sea/NetStucked/releases)
+[1.0.1 scope](docs/FEATURES_1.0.1.md) · [verification and limitations](docs/QA_1.0.1.md) · [GitHub releases](https://github.com/pk-wrk-sea/NetStucked/releases)
 
 ## Historical release notes
 

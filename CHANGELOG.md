@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.1 — 2026-12-04 (release preparation)
+## 1.0.1 — 2026-12-04 (published)
 
 - Add the missing MAC Checker input-panel fold/resize controls and a theme-red Port scanning security warning; see docs/MAC_PORT_UI_2026-12-04.md for scoped render/build verification.
 
@@ -13,6 +13,8 @@
 - See docs/TRACEROUTE_REVISION_2026-12-04.md for checks and remaining acceptance.
 
 
+
+- Published as GitHub Latest with four release CI runs, 599 tests, exact/native/controlled scale checks and all six anonymous downloads. Actual 1.0.0/current updater and installer/helper staging pass; no Setup. See docs/GITHUB_RELEASE_1.0.1_REPORT_2026-12-04.md.
 
 ## 1.0.0 — 2026-12-03 (published)
 

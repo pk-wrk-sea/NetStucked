@@ -1,5 +1,8 @@
 # MAC Checker fold and Port Test warning — 2026-12-04 (unreleased)
 
+**Later publication checkpoint:** these approved local changes are now published in 1.0.1 under the explicit release instruction. [Final release verification](GITHUB_RELEASE_1.0.1_REPORT_2026-12-04.md). Local-only/version wording below records the earlier checkpoint; manual/open gates are retained.
+
+
 The human requested MAC Checker's missing slide-panel toggle and an asterisk/red warning that Port Test may be detected by security teams and should be used only when necessary and with caution. This approves these two existing-page UI changes only, on top of the other unreleased corrections. Central version remains 1.0.0; published assets and the installed application/profile are unchanged.
 
 ## Changes

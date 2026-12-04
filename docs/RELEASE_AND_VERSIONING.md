@@ -1,5 +1,8 @@
 # Release and versioning register
 
+**2026-12-04 / 1.0.1 published as GitHub Latest:** approved Traceroute restoration, sidebar edge toggle, MAC panel controls and Port warning/validation/hidden-window fixes are released. Build/599 tests, four release CI runs, exact/native/controlled scale, all six anonymous assets and real 1.0.0/current updater/helper checks PASS. [Immutable source/assets and actual verification](GITHUB_RELEASE_1.0.1_REPORT_2026-12-04.md) / [QA/open gates](QA_1.0.1.md). Prior assets/tags, installed 1.0.0 and user data retained; no Setup. Physical/remote/manual and occasional UI-stall gates remain open. Earlier preparation entries below are historical.
+
+
 **2026-12-04 / 1.0.1 authorized preparation:** central version is 1.0.1. The human explicitly requested publication of the approved diagnostics corrections. [Scope](FEATURES_1.0.1.md) / [exact QA](QA_1.0.1.md). 1.0.0 remains Latest until actual publication; preserve all prior assets/tags and do not run Setup here.
 
 
