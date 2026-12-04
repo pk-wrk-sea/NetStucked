@@ -1,5 +1,8 @@
 # Sidebar edge toggle and performance review — 2026-12-04
 
+**Later publication checkpoint:** these approved local changes are now published in 1.0.1 under the explicit release instruction. [Final release verification](GITHUB_RELEASE_1.0.1_REPORT_2026-12-04.md). Local-only/version wording below records the earlier checkpoint; manual/open gates are retained.
+
+
 ## Approval and implementation
 
 The human selected option 3, **แท็บติดขอบ** (edge tab), from the four interactive sidebar designs and instructed implementation, followed by a review of overall performance/usability. Apply this on top of the unreleased [original Traceroute restoration](TRACEROUTE_REVISION_2026-12-04.md). Version remains 1.0.0; no commit/push, installer execution, installed-profile changes or public release is claimed.

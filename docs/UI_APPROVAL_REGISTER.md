@@ -1,5 +1,8 @@
 # UI approval register
 
+**2026-12-04 / published 1.0.1:** the approved Traceroute/sidebar/MAC/Port corrections and bounded presentation/input improvements are released. [Source/assets/public updater proof](GITHUB_RELEASE_1.0.1_REPORT_2026-12-04.md) / [remaining acceptance](QA_1.0.1.md). Earlier local-only/preparation checkpoints are historical; physical/manual acceptance remains open.
+
+
 **2026-12-04 / 1.0.1 publication extension:** human explicitly requested publishing the already-approved Traceroute restoration, edge navigation, MAC panel controls and Port caution/performance corrections. [Scope/acceptance](FEATURES_1.0.1.md); this supersedes local-only delivery status, not remaining manual gates.
 
 

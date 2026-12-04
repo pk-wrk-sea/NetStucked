@@ -1,5 +1,8 @@
 # Milestone index — 2026-10-09
 
+**2026-12-04 / 1.0.1 published as GitHub Latest:** approved Traceroute restoration, sidebar edge toggle, MAC panel controls and Port warning/validation/hidden-window fixes are released. Build/599 tests, four release CI runs, exact/native/controlled scale, all six anonymous assets and real 1.0.0/current updater/helper checks PASS. [Immutable source/assets and actual verification](GITHUB_RELEASE_1.0.1_REPORT_2026-12-04.md) / [QA/open gates](QA_1.0.1.md). Prior assets/tags, installed 1.0.0 and user data retained; no Setup. Physical/remote/manual and occasional UI-stall gates remain open. Earlier preparation entries below are historical.
+
+
 **2026-12-04 / 1.0.1 release slice authorized:** approved diagnostics UI corrections and same-product update verification are tracked in [scope](FEATURES_1.0.1.md) / [QA](QA_1.0.1.md). Manual/remote M00/M08 acceptance stays open.
 
 
