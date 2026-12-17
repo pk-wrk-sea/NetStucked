@@ -1,0 +1,274 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Net.NetworkInformation;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using NetStucked.Core;
+using NetStucked.Desktop.Services;
+
+namespace NetStucked.Desktop.ViewModels;
+
+public sealed partial class WifiProfilesViewModel(IWifiService wifi, IWifiConnectionDiagnostics diagnostics,
+    IWifiCredentialVault vault, IWifiAccountDialogs dialogs) : ObservableObject
+{
+    [ObservableProperty] private IReadOnlyList<WifiAdapter> _adapters = [];
+    [ObservableProperty] private WifiAdapter? _selectedAdapter;
+    [ObservableProperty] private IReadOnlyList<WifiCard> _cards = [];
+    [ObservableProperty] private bool _isBusy;
+    [ObservableProperty] private string _status = "Reading Windows Wi-Fi adapters…";
+    [ObservableProperty] private string _currentLink = "—";
+    [ObservableProperty] private string _notice = "";
+    [ObservableProperty] private string _attemptTitle = "Select Connect to see each checkpoint.";
+    [ObservableProperty] private string _attemptResult = "";
+    [ObservableProperty] private string _addresses = "—";
+    [ObservableProperty] private string _gateways = "—";
+    [ObservableProperty] private string _dnsServers = "—";
+    [ObservableProperty] private bool _hasAttempt;
+    public ObservableCollection<WifiCheckpointRow> Checkpoints { get; } = [];
+    private Task _operation = Task.CompletedTask;
+    private CancellationTokenSource? _operationCancellation;
+    private bool _selectingAdapter;
+
+    internal void Activate() => RefreshCommand.Execute(null);
+
+    partial void OnSelectedAdapterChanged(WifiAdapter? value)
+    {
+        if (_selectingAdapter) return;
+        ResetAttempt();
+        Cards = [];
+        SetIp(AdapterIpConfiguration.Empty);
+        _ = RunAsync(token => ReadCardsAsync(value, token));
+    }
+
+    [RelayCommand(AllowConcurrentExecutions = false)]
+    private Task RefreshAsync() => RunAsync(async token =>
+    {
+        Status = "Reading Windows Wi-Fi…";
+        var reported = await wifi.GetAdaptersAsync(token);
+        var selected = reported.FirstOrDefault(adapter => adapter.Id == SelectedAdapter?.Id) ??
+            reported.FirstOrDefault(adapter => adapter.State == "Connected") ?? reported.FirstOrDefault();
+        if (SelectedAdapter?.Id != selected?.Id) ResetAttempt();
+        _selectingAdapter = true;
+        try { Adapters = reported; SelectedAdapter = selected; }
+        finally { _selectingAdapter = false; }
+        await ReadCardsAsync(selected, token);
+    });
+
+    [RelayCommand(AllowConcurrentExecutions = false)]
+    private Task ScanAsync() => RunAsync(async token =>
+    {
+        if (SelectedAdapter is not { } adapter) return;
+        Status = "Waiting for a Windows Wi-Fi scan…";
+        try { await wifi.ScanAsync(adapter.Id, token); }
+        catch (Exception ex) when (ex is InvalidOperationException or TimeoutException)
+        {
+            await ReadCardsAsync(adapter, token);
+            Status = "Scan unavailable. " + ex.Message;
+            return;
+        }
+        await ReadCardsAsync(adapter, token);
+    });
+
+    [RelayCommand(AllowConcurrentExecutions = false)]
+    private Task ConnectAsync(WifiCard? card) => RunAsync(async token =>
+    {
+        if (SelectedAdapter is not { } adapter || card is not { Connectable: true, Profile: { } profile } || !Cards.Contains(card)) return;
+        await ConnectCoreAsync(adapter, profile, token);
+    });
+
+    [RelayCommand(AllowConcurrentExecutions = false)]
+    private Task SaveAccountAsync(WifiCard? card) => RunAsync(async token =>
+    {
+        if (SelectedAdapter is not { } adapter || card is not { CanSaveAccount: true, Profile: { } profile } || !Cards.Contains(card)) return;
+        var credentials = dialogs.Edit(profile, card.Connectable);
+        if (credentials is null) return;
+        Status = "Saving the account for this Windows profile…";
+        await SaveCoreAsync(adapter.Id, profile.Name, credentials, token);
+        if (card.Connectable) await ConnectCoreAsync(adapter, profile, token);
+        else
+        {
+            await ReadCardsAsync(adapter, token);
+            Status = "Account saved for the next connection.";
+        }
+    });
+
+    private async Task SaveCoreAsync(Guid adapter, string profile, EnterpriseCredentials credentials, CancellationToken token)
+    {
+        try { await wifi.SetEnterpriseCredentialsAsync(adapter, profile, credentials, token); }
+        catch (InvalidOperationException exception)
+        {
+            throw new InvalidOperationException("Windows could not save the EAP account. Check the profile's EAP and organization policy. " + exception.Message);
+        }
+        // Once Windows has accepted EAP data, finish the explicitly requested protected copy even if the page is closing.
+        try { await Task.Run(() => vault.Write(adapter, profile, credentials)); }
+        catch (Exception exception) when (exception is Win32Exception or ArgumentException)
+        {
+            throw new InvalidOperationException("Windows accepted the EAP account. Credential Manager could not save the copy used by Show password. Save the account again to retry.");
+        }
+    }
+
+    [RelayCommand(AllowConcurrentExecutions = false)]
+    private Task ShowPasswordAsync(WifiCard? card) => RunAsync(async token =>
+    {
+        if (SelectedAdapter is not { } adapter || card is not { HasSavedAccount: true, Profile: { } profile } || !Cards.Contains(card)) return;
+        var credentials = await Task.Run(() => vault.Read(adapter.Id, profile.Name), token);
+        token.ThrowIfCancellationRequested();
+        if (credentials is null)
+        {
+            await ReadCardsAsync(adapter, token);
+            Status = "The saved account is no longer in Windows Credential Manager.";
+            return;
+        }
+        dialogs.Reveal(profile, credentials);
+    });
+
+    [RelayCommand]
+    private void OpenWindowsWifi()
+    {
+        try { Process.Start(new ProcessStartInfo("ms-settings:network-wifi") { UseShellExecute = true }); }
+        catch (Win32Exception) { Status = "Open Wi-Fi in Windows Settings to set up the network or check policy."; }
+    }
+
+    [RelayCommand] private void StopObservation() => _operationCancellation?.Cancel();
+
+    internal async Task StopAsync()
+    {
+        dialogs.Close();
+        _operationCancellation?.Cancel();
+        await _operation;
+    }
+
+    private async Task ReadCardsAsync(WifiAdapter? adapter, CancellationToken token)
+    {
+        if (adapter is null)
+        {
+            Cards = [];
+            Status = "Windows reported no Wi-Fi adapter.";
+            CurrentLink = "—";
+            Notice = "";
+            SetIp(AdapterIpConfiguration.Empty);
+            return;
+        }
+        var snapshot = await wifi.ReadAsync(adapter.Id, token);
+        string? vaultNotice = null;
+        Cards = await Task.Run(() =>
+        {
+            var saved = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var profile in snapshot.Profiles.Where(p => p.Eap == "PEAP / MSCHAPv2" && !p.PolicyManaged))
+            {
+                token.ThrowIfCancellationRequested();
+                try { if (vault.Contains(adapter.Id, profile.Name)) saved.Add(profile.Name); }
+                catch (Win32Exception exception) { vaultNotice = exception.Message; break; }
+            }
+            return WifiCard.Create(snapshot, saved);
+        }, token);
+        CurrentLink = snapshot.ConnectedSsid is { Length: > 0 } name ? "Connected · " + name :
+            snapshot.Adapter.State == "Connected" ? "Connected · Windows did not provide SSID details" : snapshot.Adapter.State;
+        Notice = string.Join("\n", new[] { snapshot.Notice, vaultNotice }.Where(notice => !string.IsNullOrWhiteSpace(notice)));
+        Status = snapshot.AvailabilityKnown ? $"{snapshot.Networks.Select(network => network.SsidHex).Distinct().Count()} networks reported by Windows" :
+            "Windows did not provide the Wi-Fi network list.";
+        if (!HasAttempt) SetIp(snapshot.Adapter.State == "Connected" ? snapshot.Ip : AdapterIpConfiguration.Empty);
+    }
+
+    private async Task ConnectCoreAsync(WifiAdapter adapter, WifiProfile profile, CancellationToken token)
+    {
+        ResetAttempt();
+        HasAttempt = true;
+        AttemptTitle = profile.Ssid;
+        AttemptResult = "Waiting for Windows…";
+        SetIp(AdapterIpConfiguration.Empty);
+        foreach (var stage in Enum.GetValues<WifiStage>()) Checkpoints.Add(new(stage));
+        var progress = new Progress<WifiCheckpoint>(checkpoint =>
+        {
+            if (!token.IsCancellationRequested && Checkpoints.Count > (int)checkpoint.Stage)
+                Checkpoints[(int)checkpoint.Stage].Apply(checkpoint);
+        });
+        var result = await diagnostics.ConnectWithTimelineAsync(adapter.Id, profile, progress, token);
+        AttemptResult = result.Summary;
+        foreach (var checkpoint in Checkpoints.Where(row => row.Status is "Waiting" or "In progress")) checkpoint.MarkUnobserved();
+        SetIp(result.Ip);
+        await ReadCardsAsync(adapter, token);
+    }
+
+    private void ResetAttempt()
+    {
+        HasAttempt = false;
+        Checkpoints.Clear();
+        AttemptTitle = "Select Connect to see each checkpoint.";
+        AttemptResult = "";
+    }
+
+    private void SetIp(AdapterIpConfiguration ip)
+    {
+        Addresses = ip.Addresses.Count > 0 ? string.Join(", ", ip.Addresses) : "—";
+        Gateways = ip.Gateways.Count > 0 ? string.Join(", ", ip.Gateways) : "—";
+        DnsServers = ip.DnsServers.Count > 0 ? string.Join(", ", ip.DnsServers) : "—";
+    }
+
+    private Task RunAsync(Func<CancellationToken, Task> operation)
+    {
+        if (IsBusy) return _operation;
+        IsBusy = true;
+        _operationCancellation = new();
+        return _operation = RunCoreAsync(operation, _operationCancellation);
+    }
+
+    private async Task RunCoreAsync(Func<CancellationToken, Task> operation, CancellationTokenSource cancellation)
+    {
+        // Yield so modal dialog actions always have an assigned operation for shutdown to await.
+        await Task.Yield();
+        try { await operation(cancellation.Token); }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            Status = "Observation stopped. Windows controls the Wi-Fi connection.";
+            if (HasAttempt && AttemptResult == "Waiting for Windows…") AttemptResult = Status;
+            foreach (var checkpoint in Checkpoints.Where(row => row.Status is "Waiting" or "In progress")) checkpoint.MarkUnobserved();
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or Win32Exception or
+            TimeoutException or IOException or PlatformNotSupportedException or NetworkInformationException or System.Text.Json.JsonException)
+        {
+            Status = exception is ArgumentException or System.Text.Json.JsonException ? "The profile or stored account is invalid." : exception.Message;
+            if (HasAttempt && AttemptResult == "Waiting for Windows…") AttemptResult = Status;
+            foreach (var checkpoint in Checkpoints.Where(row => row.Status is "Waiting" or "In progress")) checkpoint.MarkUnobserved();
+        }
+        finally
+        {
+            _operationCancellation = null;
+            cancellation.Dispose();
+            IsBusy = false;
+        }
+    }
+}
+
+public sealed partial class WifiCheckpointRow(WifiStage stage) : ObservableObject
+{
+    public string Title { get; } = stage switch
+    {
+        WifiStage.Request => "Windows request", WifiStage.Association => "Association", WifiStage.Authentication => "802.1X / EAP",
+        WifiStage.Link => "Wi-Fi security / link", WifiStage.Ip => "IP / DHCP", _ => "Gateway"
+    };
+    [ObservableProperty] private string _status = "Waiting";
+    [ObservableProperty] private string _elapsed = "—";
+    [ObservableProperty] private string _evidence = "";
+    [ObservableProperty] private WifiCheckpointState _state = WifiCheckpointState.Pending;
+
+    internal void Apply(WifiCheckpoint checkpoint)
+    {
+        State = checkpoint.State;
+        Status = State switch
+        {
+            WifiCheckpointState.Passed => "Passed", WifiCheckpointState.Failed => "Failed", WifiCheckpointState.Running => "In progress",
+            WifiCheckpointState.Skipped => "Skipped", WifiCheckpointState.Unknown => "Unconfirmed", _ => "Waiting"
+        };
+        Elapsed = $"+{checkpoint.Elapsed.TotalSeconds:0.00} s";
+        Evidence = checkpoint.Evidence;
+    }
+
+    internal void MarkUnobserved()
+    {
+        State = WifiCheckpointState.Unknown;
+        Status = "Unconfirmed";
+    }
+}

@@ -1,5 +1,7 @@
 # Feature and navigation registry
 
+**2026-12-17 / Wi-Fi Diagnostics.** The Windows profile card workflow is the approved navigation entry under Network Operations for 1.1.0. [Scope](FEATURES_1.1.0.md) · [Verification](QA_1.1.0.md).
+
 **2026-12-04 / published 1.0.1:** the approved Traceroute/sidebar/MAC/Port corrections and bounded presentation/input improvements are released. [Source/assets/public updater proof](GITHUB_RELEASE_1.0.1_REPORT_2026-12-04.md) / [remaining acceptance](QA_1.0.1.md). Earlier local-only/preparation checkpoints are historical; physical/manual acceptance remains open.
 
 

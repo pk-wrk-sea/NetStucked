@@ -1,5 +1,7 @@
 # A09 — Advanced Wi-Fi / Enterprise EAP enhancements
 
+The 2026-12-17 approval covers SSID cards, existing Windows profiles, user-scoped PEAP credential storage and reveal, Connect, and connection checkpoints for v1.1.0. [Approved slice](../FEATURES_1.1.0.md) · [Verification and open hardware acceptance](../QA_1.1.0.md).
+
 ## 1. Milestone and version
 
 **A09** / Post-1.0.0 candidate if not completed in separately approved F02 slice. Planning snapshot 2026-10-09; not a version bump or publication instruction. [Milestone index](../MILESTONE_INDEX.md).

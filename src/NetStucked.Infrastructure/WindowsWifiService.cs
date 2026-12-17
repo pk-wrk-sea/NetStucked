@@ -6,7 +6,7 @@ using NetStucked.Core;
 
 namespace NetStucked.Infrastructure;
 
-public sealed class WindowsWifiService : IWifiService, IDisposable
+public sealed partial class WindowsWifiService : IWifiService, IWifiConnectionDiagnostics, IDisposable
 {
     private readonly SemaphoreSlim _mutation = new(1, 1);
     public Task<IReadOnlyList<WifiAdapter>> GetAdaptersAsync(CancellationToken token) => Task.Run<IReadOnlyList<WifiAdapter>>(() =>
@@ -57,7 +57,8 @@ public sealed class WindowsWifiService : IWifiService, IDisposable
         }
         else if (info.State == 1) notices.Add("Connection details: " + Error(query));
         var ip = ReadIp(adapter);
-        return new(DateTimeOffset.Now, new(adapter, info.Name, State(info.State)), profiles, networks, connected, ssid, signal, ip, notices.Count == 0 ? null : string.Join("\n", notices.Take(5)));
+        return new(DateTimeOffset.Now, new(adapter, info.Name, State(info.State)), profiles, networks, connected, ssid, signal, ip, notices.Count == 0 ? null : string.Join("\n", notices.Take(5)))
+        { AvailabilityKnown = available == 0 };
     }
     public static AdapterIpConfiguration ReadIp(Guid id)
     {
