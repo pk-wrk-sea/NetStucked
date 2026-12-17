@@ -28,6 +28,10 @@ Non-goals: No GPO bypass, plaintext credentials, unsupported EAP claims or silen
 
 These checkboxes track remaining milestone acceptance, not just code presence.
 
+- [x] 2026-12-17 follow-up (1.1.1). Detect supported Windows profile settings and accept only username and password, including domain-qualified names. [Automated QA and lab limits](../WIFI_ACCOUNT_DETECTION.md).
+
+- [x] 2026-12-17 follow-up (1.1.1). Choose visible profiles per adapter, retain the selection across refresh and reload, and restore all cards without altering Windows accounts or the connection. [Fixture QA](../WIFI_PROFILE_VISIBILITY.md).
+
 - [ ] Detect supported Windows Native WLAN capabilities and policy restrictions per adapter/profile.
 - [ ] Support explicitly selected EAP/certificate workflows using Windows-managed credentials/stores.
 - [ ] Validate profile changes and connect/disconnect actions with clear failures and bounded histories.

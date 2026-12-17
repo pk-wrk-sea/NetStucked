@@ -259,5 +259,84 @@ public sealed class WifiTests
         byte[] response = new byte[request.Length + 16]; request.CopyTo(response, 0); response[2] = 0x81; response[3] = 0x80; response[7] = 1;
         new byte[] { 0xC0, 0x0C, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4, 192, 0, 2, 1 }.CopyTo(response, request.Length); return response;
     }
-    private static string Enterprise() => "<WLANProfile xmlns='http://www.microsoft.com/networking/WLAN/profile/v1'><name>Company</name><SSIDConfig><SSID><name>Company</name></SSID></SSIDConfig><connectionMode>manual</connectionMode><MSM><security><authEncryption><authentication>WPA2</authentication><useOneX>true</useOneX></authEncryption><OneX xmlns='http://www.microsoft.com/networking/OneX/v1'><EAPConfig><Type>25</Type><PerformServerValidation>true</PerformServerValidation><ServerNames>trusted.company.test</ServerNames><Inner><Type>26</Type></Inner></EAPConfig></OneX></security></MSM></WLANProfile>";
+    [Theory]
+    [InlineData("staff", "staff", "")]
+    [InlineData(" user@company.test ", "user@company.test", "")]
+    [InlineData(@"LAB\staff", "staff", "LAB")]
+    public void AccountFieldSeparatesOnlyAnExplicitWindowsDomain(string account, string expected, string expectedDomain)
+    {
+        Assert.True(EnterpriseCredentials.TrySplitAccount(account, out string user, out string domain));
+        Assert.Equal(expected, user);
+        Assert.Equal(expectedDomain, domain);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(@"LAB\")]
+    [InlineData(@"\user")]
+    [InlineData(@"LAB\extra\user")]
+    public void IncompleteWindowsAccountsCannotBeSaved(string account) =>
+        Assert.False(EnterpriseCredentials.TrySplitAccount(account, out _, out _));
+
+    [Theory]
+    [InlineData("WPA2", "AES")]
+    [InlineData("WPA3ENT", "AES")]
+    public void ReadsProfileAndDetectsChangedTrustBeforeSaving(string auth, string cipher)
+    {
+        string xml = Enterprise().Replace(">WPA2<", $">{auth}<").Replace(">AES<", $">{cipher}<");
+        var profile = WifiProfileXml.Describe(xml, 2, 1);
+        Assert.True(profile.CanSaveAccount);
+        Assert.Equal(cipher, profile.Cipher);
+        Assert.False(WifiProfileXml.Describe(xml, 1, 1).CanSaveAccount);
+        Assert.True(profile.MatchesConfiguration(WifiProfileXml.Describe(xml, 2, 3)));
+        Assert.False(profile.MatchesConfiguration(WifiProfileXml.Describe(xml.Replace("trusted.company.test", "other.example.test"), 2, 1)));
+    }
+
+    [Theory]
+    [InlineData("WPA2", "WPA2PSK")]
+    [InlineData("AES", "TKIP")]
+    [InlineData("authMode>user", "authMode>machine")]
+    [InlineData("<authMode>", "<cacheUserData>false</cacheUserData><authMode>")]
+    [InlineData("<EAPConfig>", "<singleSignOn/><EAPConfig>")]
+    [InlineData("UseWinLogonCredentials>false", "UseWinLogonCredentials>true")]
+    [InlineData("PerformServerValidation>true", "PerformServerValidation>false")]
+    [InlineData("useOneX>true", "useOneX>false")]
+    [InlineData("<Type>26</Type>", "<Type>13</Type><Other><Type>26</Type></Other>")]
+    [InlineData(">25</Type>", ">13</Type>")]
+    [InlineData("EAPConfig>", "OtherConfig>")]
+    public void UnverifiedOrManagedProfileDoesNotAskForCredentials(string from, string to)
+    {
+        var profile = WifiProfileXml.Describe(Enterprise().Replace(from, to), 2, 1);
+        Assert.False(profile.CanSaveAccount);
+    }
+
+    private static string Enterprise() => """
+        <WLANProfile xmlns="http://www.microsoft.com/networking/WLAN/profile/v1">
+          <name>Company</name><SSIDConfig><SSID><name>Company</name></SSID></SSIDConfig><connectionMode>manual</connectionMode>
+          <MSM><security>
+            <authEncryption><authentication>WPA2</authentication><encryption>AES</encryption><useOneX>true</useOneX></authEncryption>
+            <OneX xmlns="http://www.microsoft.com/networking/OneX/v1">
+              <authMode>user</authMode>
+              <EAPConfig><EapHostConfig xmlns="http://www.microsoft.com/provisioning/EapHostConfig">
+                <EapMethod><Type xmlns="http://www.microsoft.com/provisioning/EapCommon">25</Type></EapMethod>
+                <Config><Eap xmlns="http://www.microsoft.com/provisioning/BaseEapConnectionPropertiesV1">
+                  <Type>25</Type>
+                  <EapType xmlns="http://www.microsoft.com/provisioning/MsPeapConnectionPropertiesV1">
+                    <ServerValidation><ServerNames>trusted.company.test</ServerNames></ServerValidation>
+                    <Eap xmlns="http://www.microsoft.com/provisioning/BaseEapConnectionPropertiesV1">
+                      <Type>26</Type>
+                      <EapType xmlns="http://www.microsoft.com/provisioning/MsChapV2ConnectionPropertiesV1">
+                        <UseWinLogonCredentials>false</UseWinLogonCredentials>
+                      </EapType>
+                    </Eap>
+                    <PeapExtensions xmlns="http://www.microsoft.com/provisioning/MsPeapConnectionPropertiesV2">
+                      <PerformServerValidation>true</PerformServerValidation>
+                    </PeapExtensions>
+                  </EapType>
+                </Eap></Config>
+              </EapHostConfig></EAPConfig>
+            </OneX>
+          </security></MSM>
+        </WLANProfile>
+        """;
 }

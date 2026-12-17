@@ -39,6 +39,8 @@ public sealed class UserPreferences
     public bool PortContinuous { get; set; }
     public Dictionary<string, string> PortNumberTemplates { get; set; } = new();
     public Guid? WifiAdapter { get; set; }
+    // No entry means all cards, including networks without a Windows profile.
+    public Dictionary<Guid, HashSet<string>> VisibleWifiProfiles { get; set; } = new();
     public Dictionary<string, WifiProfileMetadata> WifiProfiles { get; set; } = new();
     public List<ServiceTestProfile> WifiTestProfiles { get; set; } = [];
     public List<WifiEvent> WifiHistory { get; set; } = [];
@@ -90,6 +92,11 @@ public sealed class UserSettingsStore
                 loaded.WifiHistory is null || loaded.WifiHistory.Count > 500 || loaded.WifiHistory.Any(e => e is null || e.Adapter is null || e.Adapter.Length > 512 || e.Profile is null || e.Profile.Length > 512 || e.Event is null || e.Event.Length > 80 || e.Result is null || e.Result.Length > 80 || e.Message is null || e.Message.Length > 1024))
                 throw new InvalidDataException("Invalid Wi-Fi preferences.");
             foreach (var profile in loaded.WifiTestProfiles) profile.Validate();
+            loaded.VisibleWifiProfiles ??= new();
+            foreach (var (adapter, names) in loaded.VisibleWifiProfiles.ToArray())
+                if (adapter == Guid.Empty || names is null || names.Count is 0 or > 1024 ||
+                    names.Any(name => string.IsNullOrEmpty(name) || name.Length > 256))
+                    loaded.VisibleWifiProfiles.Remove(adapter);
             if (loaded.WifiTestRuns is null || loaded.WifiTestRuns.Count > 100 || loaded.WifiTestRuns.Any(r => r is null || r.Adapter is null || r.Adapter.Length > 512 || r.Ssid is null || r.Ssid.Length > 512 || r.Profile is null || r.Profile.Length > 512 || r.TestProfile is null || r.TestProfile.Length > 80 || r.Status is null || r.Results is null || r.Results.Count > 4 ||
                 r.Results.Any(t => t is null || t.Service is null || t.Service.Length > 80 || t.Status is not ("PASS" or "FAIL" or "SKIPPED") || t.Message is null || t.Message.Length > 2048 || t.Target is null || t.Target.Length > 2048 || t.LatencyMs is { } ms && (!double.IsFinite(ms) || ms < 0))))
                 throw new InvalidDataException("Invalid saved Wi-Fi test results.");

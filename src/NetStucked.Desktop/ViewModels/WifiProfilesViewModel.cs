@@ -7,15 +7,22 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NetStucked.Core;
 using NetStucked.Desktop.Services;
+using NetStucked.Infrastructure;
 
 namespace NetStucked.Desktop.ViewModels;
 
 public sealed partial class WifiProfilesViewModel(IWifiService wifi, IWifiConnectionDiagnostics diagnostics,
-    IWifiCredentialVault vault, IWifiAccountDialogs dialogs) : ObservableObject
+    IWifiCredentialVault vault, IWifiAccountDialogs dialogs, UserSettingsStore store) : ObservableObject
 {
     [ObservableProperty] private IReadOnlyList<WifiAdapter> _adapters = [];
     [ObservableProperty] private WifiAdapter? _selectedAdapter;
     [ObservableProperty] private IReadOnlyList<WifiCard> _cards = [];
+    private IReadOnlyList<WifiCard> _allCards = [];
+    [ObservableProperty] private bool _isChoosingProfiles;
+    [ObservableProperty] private bool _isFiltered;
+    [ObservableProperty] private string _filterSummary = "";
+    [ObservableProperty] private IReadOnlyList<WifiProfileChoice> _profileChoices = [];
+    [ObservableProperty] private string _selectionError = "";
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string _status = "Reading Windows Wi-Fi adapters…";
     [ObservableProperty] private string _currentLink = "—";
@@ -31,16 +38,99 @@ public sealed partial class WifiProfilesViewModel(IWifiService wifi, IWifiConnec
     private CancellationTokenSource? _operationCancellation;
     private bool _selectingAdapter;
 
-    internal void Activate() => RefreshCommand.Execute(null);
+    internal void Activate()
+    {
+        if (IsChoosingProfiles && !IsBusy) CancelSelection();
+        RefreshCommand.Execute(null);
+    }
 
     partial void OnSelectedAdapterChanged(WifiAdapter? value)
     {
         if (_selectingAdapter) return;
-        ResetAttempt();
-        Cards = [];
-        SetIp(AdapterIpConfiguration.Empty);
+        ClearAdapter();
         _ = RunAsync(token => ReadCardsAsync(value, token));
     }
+
+    private void ClearAdapter()
+    {
+        ResetAttempt();
+        CancelSelection();
+        SetCards([]);
+        CurrentLink = "—";
+        Notice = "";
+        SetIp(AdapterIpConfiguration.Empty);
+    }
+
+    private HashSet<string>? SelectedNames => SelectedAdapter is { } adapter
+        ? store.Preferences.VisibleWifiProfiles.GetValueOrDefault(adapter.Id) : null;
+
+    private void SetCards(IReadOnlyList<WifiCard> all)
+    {
+        _allCards = all;
+        var names = SelectedNames;
+        IsFiltered = names is not null;
+        Cards = names is null ? all : all.Where(card => card.Profile is { } profile && names.Contains(profile.Name)).ToArray();
+        FilterSummary = names is null ? "" : Cards.Count == 0
+            ? "No selected profiles reported by Windows. Choose profiles or show all."
+            : $"Selected profiles · {Cards.Count} shown" + (names.Count > Cards.Count ? $" · {names.Count - Cards.Count} missing" : "");
+        ChooseProfilesCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool CanChooseProfiles() => IsFiltered || _allCards.Any(card => card.Profile is not null);
+
+    [RelayCommand(CanExecute = nameof(CanChooseProfiles))]
+    private void ChooseProfiles()
+    {
+        var selected = SelectedNames;
+        var profiles = _allCards.Where(card => card.Profile is not null).DistinctBy(card => card.Profile!.Name)
+            .ToDictionary(card => card.Profile!.Name, StringComparer.Ordinal);
+        // Keep previously selected names editable even if Windows omits them in this snapshot.
+        ProfileChoices = profiles.Keys.Union(selected ?? [], StringComparer.Ordinal)
+            .Select(name => new WifiProfileChoice(name, profiles.GetValueOrDefault(name), selected?.Contains(name) == true,
+                () => SelectionError = ""))
+            .OrderBy(choice => choice.Label, StringComparer.CurrentCulture).ToArray();
+        SelectionError = "";
+        IsChoosingProfiles = true;
+    }
+
+    [RelayCommand]
+    private void CancelSelection()
+    {
+        ProfileChoices = [];
+        IsChoosingProfiles = false;
+        SelectionError = "";
+    }
+
+    [RelayCommand]
+    private Task ApplySelectionAsync()
+    {
+        var names = ProfileChoices.Where(choice => choice.IsSelected).Select(choice => choice.Name).ToHashSet(StringComparer.Ordinal);
+        if (names.Count is > 0 and <= 1024) return SaveSelectionAsync(names);
+        SelectionError = names.Count == 0 ? "Select at least one profile." : "Select up to 1,024 profiles.";
+        return Task.CompletedTask;
+    }
+
+    [RelayCommand]
+    private Task ShowAllAsync() => SaveSelectionAsync(null);
+
+    private Task SaveSelectionAsync(HashSet<string>? names) => RunAsync(async token =>
+    {
+        if (SelectedAdapter is not { } adapter) return;
+        var filters = store.Preferences.VisibleWifiProfiles;
+        var previous = SelectedNames;
+        if (names is null) filters.Remove(adapter.Id);
+        else filters[adapter.Id] = names;
+        try { await store.SaveAsync(token); }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or OperationCanceledException)
+        {
+            if (previous is null) filters.Remove(adapter.Id);
+            else filters[adapter.Id] = previous;
+            SelectionError = "Could not save the profile selection. Your previous view is unchanged.";
+            return;
+        }
+        CancelSelection();
+        SetCards(_allCards);
+    });
 
     [RelayCommand(AllowConcurrentExecutions = false)]
     private Task RefreshAsync() => RunAsync(async token =>
@@ -49,10 +139,11 @@ public sealed partial class WifiProfilesViewModel(IWifiService wifi, IWifiConnec
         var reported = await wifi.GetAdaptersAsync(token);
         var selected = reported.FirstOrDefault(adapter => adapter.Id == SelectedAdapter?.Id) ??
             reported.FirstOrDefault(adapter => adapter.State == "Connected") ?? reported.FirstOrDefault();
-        if (SelectedAdapter?.Id != selected?.Id) ResetAttempt();
+        bool changed = SelectedAdapter?.Id != selected?.Id;
         _selectingAdapter = true;
         try { Adapters = reported; SelectedAdapter = selected; }
         finally { _selectingAdapter = false; }
+        if (changed) ClearAdapter();
         await ReadCardsAsync(selected, token);
     });
 
@@ -85,7 +176,7 @@ public sealed partial class WifiProfilesViewModel(IWifiService wifi, IWifiConnec
         var credentials = dialogs.Edit(profile, card.Connectable);
         if (credentials is null) return;
         Status = "Saving the account for this Windows profile…";
-        await SaveCoreAsync(adapter.Id, profile.Name, credentials, token);
+        await SaveCoreAsync(adapter.Id, profile, credentials, token);
         if (card.Connectable) await ConnectCoreAsync(adapter, profile, token);
         else
         {
@@ -94,7 +185,7 @@ public sealed partial class WifiProfilesViewModel(IWifiService wifi, IWifiConnec
         }
     });
 
-    private async Task SaveCoreAsync(Guid adapter, string profile, EnterpriseCredentials credentials, CancellationToken token)
+    private async Task SaveCoreAsync(Guid adapter, WifiProfile profile, EnterpriseCredentials credentials, CancellationToken token)
     {
         try { await wifi.SetEnterpriseCredentialsAsync(adapter, profile, credentials, token); }
         catch (InvalidOperationException exception)
@@ -102,7 +193,7 @@ public sealed partial class WifiProfilesViewModel(IWifiService wifi, IWifiConnec
             throw new InvalidOperationException("Windows could not save the EAP account. Check the profile's EAP and organization policy. " + exception.Message);
         }
         // Once Windows has accepted EAP data, finish the explicitly requested protected copy even if the page is closing.
-        try { await Task.Run(() => vault.Write(adapter, profile, credentials)); }
+        try { await Task.Run(() => vault.Write(adapter, profile.Name, credentials)); }
         catch (Exception exception) when (exception is Win32Exception or ArgumentException)
         {
             throw new InvalidOperationException("Windows accepted the EAP account. Credential Manager could not save the copy used by Show password. Save the account again to retry.");
@@ -144,7 +235,7 @@ public sealed partial class WifiProfilesViewModel(IWifiService wifi, IWifiConnec
     {
         if (adapter is null)
         {
-            Cards = [];
+            SetCards([]);
             Status = "Windows reported no Wi-Fi adapter.";
             CurrentLink = "—";
             Notice = "";
@@ -153,10 +244,10 @@ public sealed partial class WifiProfilesViewModel(IWifiService wifi, IWifiConnec
         }
         var snapshot = await wifi.ReadAsync(adapter.Id, token);
         string? vaultNotice = null;
-        Cards = await Task.Run(() =>
+        var cards = await Task.Run(() =>
         {
             var saved = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var profile in snapshot.Profiles.Where(p => p.Eap == "PEAP / MSCHAPv2" && !p.PolicyManaged))
+            foreach (var profile in snapshot.Profiles.Where(p => p.CanSaveAccount))
             {
                 token.ThrowIfCancellationRequested();
                 try { if (vault.Contains(adapter.Id, profile.Name)) saved.Add(profile.Name); }
@@ -164,6 +255,7 @@ public sealed partial class WifiProfilesViewModel(IWifiService wifi, IWifiConnec
             }
             return WifiCard.Create(snapshot, saved);
         }, token);
+        SetCards(cards);
         CurrentLink = snapshot.ConnectedSsid is { Length: > 0 } name ? "Connected · " + name :
             snapshot.Adapter.State == "Connected" ? "Connected · Windows did not provide SSID details" : snapshot.Adapter.State;
         Notice = string.Join("\n", new[] { snapshot.Notice, vaultNotice }.Where(notice => !string.IsNullOrWhiteSpace(notice)));
@@ -240,6 +332,15 @@ public sealed partial class WifiProfilesViewModel(IWifiService wifi, IWifiConnec
             IsBusy = false;
         }
     }
+}
+
+public sealed partial class WifiProfileChoice(string name, WifiCard? card, bool selected, Action changed) : ObservableObject
+{
+    public string Name { get; } = name;
+    public string Label { get; } = card is null ? $"{name} · Not reported by Windows" :
+        card.Ssid == name ? name : $"{card.Ssid} · {name}";
+    [ObservableProperty] private bool _isSelected = selected;
+    partial void OnIsSelectedChanged(bool value) => changed();
 }
 
 public sealed partial class WifiCheckpointRow(WifiStage stage) : ObservableObject

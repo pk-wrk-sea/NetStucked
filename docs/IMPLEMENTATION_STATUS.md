@@ -1,5 +1,9 @@
 # Implementation status — 2026-10-09
 
+**2026-12-17 · 1.1.1.** [Wi-Fi account detection](WIFI_ACCOUNT_DETECTION.md) reads Windows profile security and removes the separate domain entry.
+
+**2026-12-17 · 1.1.1.** [Wi-Fi card visibility](WIFI_PROFILE_VISIBILITY.md) is included in 1.1.1. The published 1.1.0 package is unchanged.
+
 **2026-12-17 / 1.1.0 Wi-Fi Profiles.** The user approved the card UI, saved per-profile Windows accounts, password reveal, connection checkpoints and v1.1.0 publication. [Scope and user flow](FEATURES_1.1.0.md) · [Verification](QA_1.1.0.md).
 
 **2026-12-04 / 1.0.2 published as GitHub Latest:** responsive result/Port input/Updates/Zoom corrections are released. Final 599 tests, 422 native layout assertions, retained exact/native checks and four final release CI runs PASS. Six anonymous public assets, actual 1.0.1/current updater and installer/helper staging verified; 132 older assets, 34 tag refs, installed baseline and original dirty checkout preserved. [Immutable source/assets and actual verification](GITHUB_RELEASE_1.0.2_REPORT_2026-12-04.md) / [QA and open physical/manual gates](QA_1.0.2.md). No Setup; earlier preparation entries below are historical.
