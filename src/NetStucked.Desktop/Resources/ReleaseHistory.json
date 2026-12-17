@@ -1,5 +1,10 @@
 [
   {
+    "Version": "1.1.2",
+    "Date": "2026-12-17",
+    "Notes": "Open Info on a Wi-Fi card to see IP, DNS, DHCP and wireless details. Compare saved connection attempts against an earlier success, including available 802.1X timings. NetStucked records Windows Wi-Fi results while running and keeps credentials out of history."
+  },
+  {
     "Version": "1.1.1",
     "Date": "2026-12-17",
     "Notes": "Choose which Wi-Fi profiles appear on each adapter. Sign in with just a username and password on supported PEAP profiles. Windows supplies the security settings. Use Show all to restore nearby networks and all cards."

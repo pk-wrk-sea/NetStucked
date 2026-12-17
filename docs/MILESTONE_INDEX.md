@@ -1,5 +1,7 @@
 # Milestone index — 2026-10-09
 
+**2026-12-17 · A09, 1.1.2.** [Wi-Fi Info and Compare](WIFI_INFO_HISTORY.md) implemented locally. Hardware acceptance remains open.
+
 **2026-12-17 · A09 follow-up, 1.1.1.** [Windows profile detection and simplified sign-in](WIFI_ACCOUNT_DETECTION.md). Live lab acceptance remains open.
 
 **2026-12-17 · A09 follow-up, 1.1.1.** [Profile visibility and QA](WIFI_PROFILE_VISIBILITY.md). Enterprise acceptance remains open.

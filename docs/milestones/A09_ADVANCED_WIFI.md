@@ -1,5 +1,7 @@
 # A09 — Advanced Wi-Fi / Enterprise EAP enhancements
 
+The 2026-12-17 follow-up approves [Info and Compare](../WIFI_INFO_HISTORY.md) for each SSID. The 1.1.2 slice leaves enterprise hardware acceptance and the wider A09 milestone open.
+
 The 2026-12-17 approval covers SSID cards, existing Windows profiles, user-scoped PEAP credential storage and reveal, Connect, and connection checkpoints for v1.1.0. [Approved slice](../FEATURES_1.1.0.md) · [Verification and open hardware acceptance](../QA_1.1.0.md).
 
 ## 1. Milestone and version
@@ -27,6 +29,9 @@ Non-goals: No GPO bypass, plaintext credentials, unsupported EAP claims or silen
 ## 6. Functional acceptance criteria
 
 These checkboxes track remaining milestone acceptance, not just code presence.
+
+- [x] Add Info to all visible SSID cards, distinguish current readings from retained attempts, compare two attempts and verify isolation, retention and reload with [owned fixtures](../QA_WIFI_INFO_HISTORY.md).
+- [ ] Validate external WLAN notifications, AP attribution, DHCP lease and connection evidence on authorized Windows hardware.
 
 - [x] 2026-12-17 follow-up (1.1.1). Detect supported Windows profile settings and accept only username and password, including domain-qualified names. [Automated QA and lab limits](../WIFI_ACCOUNT_DETECTION.md).
 
@@ -77,6 +82,7 @@ Profile/capability/policy/credential-reference fixtures and authorized real ente
 ## 16. Definition of Done
 
 - [ ] Base/advanced UI, EAP matrix and mutation authority approved.
+- [x] Info and Compare slice approved and implemented with bounded history and automated UI and storage verification.
 - [ ] Windows-managed security/capabilities implemented without policy bypass.
 - [ ] Supported/denied/expiry/source-adapter tests pass.
 - [ ] Enterprise lab manual acceptance documents unsupported/uncertain combinations.

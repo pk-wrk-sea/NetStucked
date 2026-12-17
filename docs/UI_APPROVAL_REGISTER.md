@@ -1,5 +1,7 @@
 # UI approval register
 
+**2026-12-17 · Wi-Fi Info.** The user approved the network-info mockup and requested per-card Info, automatic snapshots and historical Compare. [Implementation](WIFI_INFO_HISTORY.md) and [QA](QA_WIFI_INFO_HISTORY.md) are recorded separately. The subsequent user request authorizes publication as 1.1.2.
+
 **2026-12-17 · Wi-Fi sign-in.** The user requested only Username and Password, with [security settings detected in the background](WIFI_ACCOUNT_DETECTION.md). Publication is authorized for 1.1.1.
 
 **2026-12-17 · Wi-Fi Diagnostics follow-up.** User requested choosing which profiles to show. The [multi-select picker](WIFI_PROFILE_VISIBILITY.md) implements that request for 1.1.1.
