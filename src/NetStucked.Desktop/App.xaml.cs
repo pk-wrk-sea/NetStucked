@@ -89,8 +89,6 @@ public partial class App : Application
         services.AddSingleton(sp => new Lazy<ConfigCollectorViewModel>(sp.GetRequiredService<ConfigCollectorViewModel>));
         services.AddSingleton<DnsResolverViewModel>(); services.AddSingleton<SubnetCalculatorViewModel>();
         services.AddSingleton<WindowsWifiService>();
-        services.AddSingleton<WifiHistoryStore>();
-        services.AddSingleton<WifiHistory>();
         services.AddSingleton<IWifiService>(sp => sp.GetRequiredService<WindowsWifiService>());
         services.AddSingleton<IWifiConnectionDiagnostics>(sp => sp.GetRequiredService<WindowsWifiService>());
         services.AddSingleton<IWifiCredentialVault, WindowsWifiCredentialVault>();
@@ -129,8 +127,6 @@ public partial class App : Application
         main.Updates.HandoffReady += () => Dispatcher.BeginInvoke(new Action(window.RequestExit));
         MainWindow = window;
         window.Show();
-        if (Environment.GetEnvironmentVariable("NETSTUCKED_QA_DATA_DIRECTORY") is null)
-            _provider.GetRequiredService<WifiHistory>().Start();
         _pipeStop = new(); _restorePipe = ListenForRestoreAsync("NetStucked.Restore." + identity, window, _pipeStop.Token);
         window.EnableTray(Environment.GetEnvironmentVariable("NETSTUCKED_QA_DATA_DIRECTORY") is null);
         // Retired Monitoring/engineering pages never auto-resume or initialize stores.

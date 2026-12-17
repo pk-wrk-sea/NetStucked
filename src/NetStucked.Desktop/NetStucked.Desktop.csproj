@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="NetStucked.WindowsQa" />
+    <None Update="Capture/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Resource Include="Resources/Brand/NetStuckedLogo.png" />
     <Resource Include="Resources/Brand/NetStucked.ico" />
     <EmbeddedResource Include="Resources/Icons/*.svg" LogicalName="NetStucked.Icons.%(Filename)%(Extension)" />

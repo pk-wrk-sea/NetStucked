@@ -49,6 +49,11 @@ internal static partial class Program
                 var vm = provider.GetRequiredService<MainViewModel>();
                 var window = provider.GetRequiredService<MainWindow>();
                 window.DataContext = vm; app.MainWindow = window; window.Show();
+                vm.NavigateCommand.Execute("Multi-Point Capture");
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Require(vm.CurrentPage == vm.Capture && Descendants<Button>(window).Any(button =>
+                    button.IsVisible && button.Command == vm.Capture.OpenCommand), "Capture menu offers an explicit offline analyzer action");
+                Require(File.Exists(Path.Combine(AppContext.BaseDirectory, "Capture", "index.html")), "Analyzer is packaged beside the desktop app");
                 vm.NavigateCommand.Execute("Port Test");
                 window.Width = 1280; window.Height = 800;
                 vm.Port.PortNumbers = "22,80,443,8443";

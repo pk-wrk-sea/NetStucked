@@ -40,11 +40,6 @@
       <TextBlock Text="{Binding CurrentLink}" FontWeight="SemiBold" TextWrapping="Wrap"/>
       <TextBlock Text="{Binding Status}" Style="{StaticResource WifiMuted}" AutomationProperties.LiveSetting="Polite" Margin="0,2,0,6"/>
       <TextBlock Text="{Binding Notice}" Style="{StaticResource WifiMuted}" Margin="0,0,0,4"/>
-      <TextBlock Text="{Binding HistoryWarning}" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}" AutomationProperties.LiveSetting="Polite">
-        <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
-          <DataTrigger Binding="{Binding HistoryWarning}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-        </Style.Triggers></Style></TextBlock.Style>
-      </TextBlock>
       <TextBlock Text="{Binding FilterSummary}" TextWrapping="Wrap" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,7"
                  Visibility="{Binding IsFiltered, Converter={StaticResource BoolVisibility}}" AutomationProperties.LiveSetting="Polite"/>
       <Border Margin="0,0,7,7" Visibility="{Binding IsChoosingProfiles, Converter={StaticResource BoolVisibility}}">
@@ -129,9 +124,6 @@
                     </Style.Triggers>
                   </Style></Button.Style>
                 </Button>
-                <Button Content="Info" Style="{StaticResource WifiAction}" ToolTip="View connection details and compare snapshots"
-                        AutomationProperties.Name="{Binding Ssid, StringFormat='Info for {0}'}"
-                        Command="{Binding DataContext.ShowInfoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
                 <Button Content="Show password" Style="{StaticResource WifiAction}"
                         Command="{Binding DataContext.ShowPasswordCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
                         Visibility="{Binding HasSavedAccount, Converter={StaticResource BoolVisibility}}"/>
@@ -140,12 +132,7 @@
           </Border>
         </DataTemplate></ItemsControl.ItemTemplate>
       </ItemsControl>
-      <views:WifiInfoView x:Name="InfoPanel" DataContext="{Binding Info}" Margin="0,4,7,5"/>
-      <Border x:Name="Timeline" Margin="0,4,7,5">
-        <Border.Style><Style TargetType="Border" BasedOn="{StaticResource Card}">
-          <Setter Property="Visibility" Value="Collapsed"/>
-          <Style.Triggers><DataTrigger Binding="{Binding Info}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
-        </Style></Border.Style>
+      <Border x:Name="Timeline" Style="{StaticResource Card}" Margin="0,4,7,5">
         <StackPanel>
           <TextBlock Text="Connection Timeline" FontSize="{DynamicResource TextSize16}" FontWeight="SemiBold"/>
           <TextBlock Text="{Binding AttemptTitle}" TextWrapping="Wrap" Margin="0,3,0,0"/>

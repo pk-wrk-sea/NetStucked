@@ -15,7 +15,6 @@ public partial class MainViewModel : ObservableObject
     public SubnetCalculatorViewModel Subnet { get; }
     public MacCheckerViewModel Mac { get; }
     private readonly Lazy<WifiProfilesViewModel> _wifi;
-    private readonly Infrastructure.WifiHistory _wifiHistory;
     // Dormant legacy accessors support offline recovery/old regression fixtures only.
     // No production navigation, startup or timer dereferences these lazy workflows.
     private readonly Lazy<UrlCheckerViewModel> _url;
@@ -93,14 +92,14 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _pageTitle = "Live Ping";
     [ObservableProperty] private string _pageSubtitle = "Ping multiple hosts or subnets and monitor response in real time";
     [ObservableProperty] private string _selectedPage = "Live Ping";
+    public CaptureViewModel Capture { get; } = new();
     public OperationsDashboardViewModel Operations { get; }
     public string Version => Updates.CurrentVersion;
-    public MainViewModel(LivePingViewModel ping, TracerouteWorkspaceViewModel trace, PortTestViewModel port, UpdatesViewModel updates, AppearanceViewModel appearance, DnsResolverViewModel dns, SubnetCalculatorViewModel subnet, MacCheckerViewModel mac, Lazy<UrlCheckerViewModel> url, Lazy<MonitoringViewModel> monitoring, Lazy<ConfigCollectorViewModel> collector, Lazy<Services.EngineeringContext> engineering, Lazy<DashboardViewModel> dashboard, Lazy<InventoryViewModel> inventory, Lazy<TopologyViewModel> topology, Lazy<AdvisoryPlannerViewModel> planner, Lazy<IpsCoverageViewModel> coverage, Lazy<WifiProfilesViewModel> wifi, Infrastructure.WifiHistory wifiHistory)
+    public MainViewModel(LivePingViewModel ping, TracerouteWorkspaceViewModel trace, PortTestViewModel port, UpdatesViewModel updates, AppearanceViewModel appearance, DnsResolverViewModel dns, SubnetCalculatorViewModel subnet, MacCheckerViewModel mac, Lazy<UrlCheckerViewModel> url, Lazy<MonitoringViewModel> monitoring, Lazy<ConfigCollectorViewModel> collector, Lazy<Services.EngineeringContext> engineering, Lazy<DashboardViewModel> dashboard, Lazy<InventoryViewModel> inventory, Lazy<TopologyViewModel> topology, Lazy<AdvisoryPlannerViewModel> planner, Lazy<IpsCoverageViewModel> coverage, Lazy<WifiProfilesViewModel> wifi)
     {
         Ping = ping; TraceWorkspace = trace; Port = port; Updates = updates; Appearance = appearance; _currentPage = ping; _sidebarExpanded = ping.Store.Preferences.SidebarExpanded;
         Dns = dns; Subnet = subnet; Mac = mac; _url = url; _monitoring = monitoring; _collector = collector;
         _wifi = wifi;
-        _wifiHistory = wifiHistory;
         _engineering = engineering; _dashboard = dashboard; _inventory = inventory; _topology = topology; _planner = planner; _coverage = coverage;
         Operations = new(this);
         Updates.StopDiagnosticsAsync = PrepareForUpdateAsync;
@@ -125,6 +124,7 @@ public partial class MainViewModel : ObservableObject
             "DNS Resolver" => Dns,
             "Subnet Calculator" => Subnet,
             "MAC Checker" => Mac,
+            "Multi-Point Capture" => Capture,
             "Wi-Fi Diagnostics" => _wifi.Value,
             "Updates" => Updates,
             "Settings" => Appearance,
@@ -139,8 +139,7 @@ public partial class MainViewModel : ObservableObject
         if (page == "CVE Checker | IPS") PageSubtitle = "Import VA reports and compare IPS signature coverage from Palo Alto and Check Point sources";
     }
     public async Task ShutdownAsync() { _activity.Stop(); await Task.WhenAll(Ping.DisposeAsync().AsTask(), TraceWorkspace.DisposeAsync().AsTask(), Port.DisposeAsync().AsTask(), Updates.DisposeAsync().AsTask(), Dns.DisposeAsync().AsTask(), Mac.DisposeAsync().AsTask(), StopWifiAsync(), StopLegacyAsync()); await Ping.Store.SaveAsync(); }
-    private Task StopWifiAsync() => Task.WhenAll(_wifiHistory.StopAsync(),
-        _wifi.IsValueCreated ? _wifi.Value.StopAsync() : Task.CompletedTask);
+    private Task StopWifiAsync() => _wifi.IsValueCreated ? _wifi.Value.StopAsync() : Task.CompletedTask;
     private async Task StopLegacyAsync()
     {
         if (_collector.IsValueCreated) await _collector.Value.StopForUpdateAsync();
@@ -154,9 +153,7 @@ public partial class MainViewModel : ObservableObject
         if (TraceWorkspace.RemoveSessionCommand.ExecutionTask is { } closing) await closing;
         await Task.WhenAll(Ping.StopForUpdateAsync(), Port.StopForUpdateAsync(), Task.WhenAll(TraceWorkspace.Sessions.ToArray().Select(s => s.StopForUpdateAsync())));
         await TraceWorkspace.StopMetadataAsync();
-        // A cancelled handoff leaves the app running. Keep passive history until actual shutdown.
-        await Task.WhenAll(Dns.StopForUpdateAsync(), Mac.StopForUpdateAsync(),
-            _wifi.IsValueCreated ? _wifi.Value.StopAsync() : Task.CompletedTask, StopLegacyAsync());
+        await Task.WhenAll(Dns.StopForUpdateAsync(), Mac.StopForUpdateAsync(), StopWifiAsync(), StopLegacyAsync());
         Ping.Store.Preferences.TraceTarget = Trace.Target;
         await Ping.Store.SaveAsync();
     }

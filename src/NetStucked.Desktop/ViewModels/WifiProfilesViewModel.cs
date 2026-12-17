@@ -12,10 +12,8 @@ using NetStucked.Infrastructure;
 namespace NetStucked.Desktop.ViewModels;
 
 public sealed partial class WifiProfilesViewModel(IWifiService wifi, IWifiConnectionDiagnostics diagnostics,
-    IWifiCredentialVault vault, IWifiAccountDialogs dialogs, UserSettingsStore store, WifiHistory history) : ObservableObject
+    IWifiCredentialVault vault, IWifiAccountDialogs dialogs, UserSettingsStore store) : ObservableObject
 {
-    [ObservableProperty] private WifiInfoViewModel? _info;
-    [ObservableProperty] private string _historyWarning = "";
     [ObservableProperty] private IReadOnlyList<WifiAdapter> _adapters = [];
     [ObservableProperty] private WifiAdapter? _selectedAdapter;
     [ObservableProperty] private IReadOnlyList<WifiCard> _cards = [];
@@ -68,8 +66,6 @@ public sealed partial class WifiProfilesViewModel(IWifiService wifi, IWifiConnec
 
     private void SetCards(IReadOnlyList<WifiCard> all)
     {
-        Info = null;
-        HistoryWarning = history.Warning;
         _allCards = all;
         var names = SelectedNames;
         IsFiltered = names is not null;
@@ -85,7 +81,6 @@ public sealed partial class WifiProfilesViewModel(IWifiService wifi, IWifiConnec
     [RelayCommand(CanExecute = nameof(CanChooseProfiles))]
     private void ChooseProfiles()
     {
-        Info = null;
         var selected = SelectedNames;
         var profiles = _allCards.Where(card => card.Profile is not null).DistinctBy(card => card.Profile!.Name)
             .ToDictionary(card => card.Profile!.Name, StringComparer.Ordinal);
@@ -229,21 +224,6 @@ public sealed partial class WifiProfilesViewModel(IWifiService wifi, IWifiConnec
 
     [RelayCommand] private void StopObservation() => _operationCancellation?.Cancel();
 
-    [RelayCommand]
-    private void CloseInfo() => Info = null;
-
-    [RelayCommand]
-    private Task ShowInfoAsync(WifiCard? card) => RunAsync(async token =>
-    {
-        if (card is null || !Cards.Any(candidate => ReferenceEquals(card, candidate)) || SelectedAdapter is not { } adapter) return;
-        var key = WifiNetworkKey.For(adapter.Id, card);
-        var attempts = await history.ReadAsync(key, token);
-        var live = await history.CurrentAsync(key, token);
-        token.ThrowIfCancellationRequested();
-        Info = new WifiInfoViewModel(adapter, card, attempts, live);
-        HistoryWarning = history.Warning;
-    });
-
     internal async Task StopAsync()
     {
         dialogs.Close();
@@ -286,7 +266,6 @@ public sealed partial class WifiProfilesViewModel(IWifiService wifi, IWifiConnec
 
     private async Task ConnectCoreAsync(WifiAdapter adapter, WifiProfile profile, CancellationToken token)
     {
-        Info = null;
         ResetAttempt();
         HasAttempt = true;
         AttemptTitle = profile.Ssid;
@@ -298,7 +277,7 @@ public sealed partial class WifiProfilesViewModel(IWifiService wifi, IWifiConnec
             if (!token.IsCancellationRequested && Checkpoints.Count > (int)checkpoint.Stage)
                 Checkpoints[(int)checkpoint.Stage].Apply(checkpoint);
         });
-        var result = await history.ConnectAsync(diagnostics, adapter.Id, profile, progress, token);
+        var result = await diagnostics.ConnectWithTimelineAsync(adapter.Id, profile, progress, token);
         AttemptResult = result.Summary;
         foreach (var checkpoint in Checkpoints.Where(row => row.Status is "Waiting" or "In progress")) checkpoint.MarkUnobserved();
         SetIp(result.Ip);
@@ -348,7 +327,6 @@ public sealed partial class WifiProfilesViewModel(IWifiService wifi, IWifiConnec
         }
         finally
         {
-            HistoryWarning = history.Warning;
             _operationCancellation = null;
             cancellation.Dispose();
             IsBusy = false;
