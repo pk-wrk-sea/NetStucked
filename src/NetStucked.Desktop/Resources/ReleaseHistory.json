@@ -1,5 +1,10 @@
 [
   {
+    "Version": "1.1.1",
+    "Date": "2026-12-17",
+    "Notes": "Choose which Wi-Fi profiles appear on each adapter. Sign in with just a username and password on supported PEAP profiles. Windows supplies the security settings. Use Show all to restore nearby networks and all cards."
+  },
+  {
     "Version": "1.1.0",
     "Date": "2026-12-17",
     "Notes": "Wi-Fi Diagnostics shows visible SSIDs and Windows profiles as cards. Save supported PEAP credentials per user and profile in Windows, explicitly view saved passwords, and connect from the card. Follow Windows association, 802.1X, link, IP and configured gateway checkpoints. Enterprise Wi-Fi hardware acceptance remains open."

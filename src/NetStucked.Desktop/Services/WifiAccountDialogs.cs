@@ -22,20 +22,19 @@ public sealed class WifiAccountDialogs : IWifiAccountDialogs
     {
         var window = Create("Wi-Fi account");
         var content = (StackPanel)window.Content;
-        content.Children.Add(new TextBlock { Text = profile.Ssid + " · " + profile.Eap, TextWrapping = TextWrapping.Wrap });
-        var account = new TextBox { MaxLength = 256 };
-        var domain = new TextBox { MaxLength = 256 };
+        content.Children.Add(new TextBlock { Text = profile.Ssid, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+        var account = new TextBox { MaxLength = 513 };
+        Watermark.SetText(account, @"user, user@domain or DOMAIN\user");
         var password = new PasswordBox { MaxLength = 256 };
         AddField(content, "Username", account);
-        AddField(content, "Domain (optional)", domain);
         AddField(content, "Password", password);
         content.Children.Add(new TextBlock
         {
-            Text = "Windows uses this account for the profile. Windows Credential Manager stores a copy for Show password.",
+            Text = "Windows applies the profile’s security settings automatically. Saving also stores a copy in Windows Credential Manager for Show password.",
             TextWrapping = TextWrapping.Wrap, Margin = new(0, 10, 0, 0)
         });
         var row = Actions(content);
-        var save = new Button { Content = connect ? "Save account & connect" : "Save account", IsDefault = true, IsEnabled = false };
+        var save = new Button { Content = connect ? "Save & connect" : "Save account", IsDefault = true, IsEnabled = false };
         save.SetResourceReference(FrameworkElement.StyleProperty, "PrimaryButton");
         row.Children.Add(save);
         row.Children.Add(new Button { Content = "Cancel", IsCancel = true, Margin = new(6, 0, 0, 0) });
@@ -44,17 +43,18 @@ public sealed class WifiAccountDialogs : IWifiAccountDialogs
         EnterpriseCredentials? submitted = null;
         save.Click += (_, _) =>
         {
-            submitted = new(account.Text.Trim(), password.Password, domain.Text.Trim(), true);
+            if (!EnterpriseCredentials.TrySplitAccount(account.Text, out var username, out var domain)) return;
+            submitted = new(username, password.Password, domain, true);
             window.DialogResult = true;
         };
         window.Loaded += (_, _) => account.Focus();
         try { return Show(window) == true ? submitted : null; }
-        finally { password.Clear(); account.Clear(); domain.Clear(); }
+        finally { password.Clear(); account.Clear(); }
 
         void UpdateSave()
         {
             using var secret = password.SecurePassword;
-            save.IsEnabled = !string.IsNullOrWhiteSpace(account.Text) && secret.Length > 0;
+            save.IsEnabled = EnterpriseCredentials.TrySplitAccount(account.Text, out _, out _) && secret.Length > 0;
         }
     }
 

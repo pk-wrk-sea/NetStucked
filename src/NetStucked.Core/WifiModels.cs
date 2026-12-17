@@ -13,8 +13,17 @@ public sealed record WifiProfile(string Name, string Ssid, string SsidHex, strin
     // Profile XML may contain an OS-encrypted key. Never include it in diagnostics.
     public override string ToString() => Name;
     public bool PerUser { get; init; } = true;
+    public string Cipher { get; init; } = "";
+    public bool SupportsUserPassword { get; init; }
+    public bool CanSaveAccount => SupportsUserPassword && !PolicyManaged;
+
+    public bool MatchesConfiguration(WifiProfile other) =>
+        Name == other.Name && SsidHex == other.SsidHex && Security == other.Security && Cipher == other.Cipher &&
+        Eap == other.Eap && PolicyManaged == other.PolicyManaged && PerUser == other.PerUser &&
+        (Eap == "—" || Xml == other.Xml);
 }
-public sealed record WifiNetwork(string Ssid, string SsidHex, string ProfileName, string Security, int Signal, bool Connectable);
+public sealed record WifiNetwork(string Ssid, string SsidHex, string ProfileName, string Security, int Signal, bool Connectable,
+    string Cipher = "");
 public sealed record AdapterIpConfiguration(int IPv4Index, int IPv6Index, IReadOnlyList<IPAddress> Addresses,
     IReadOnlyList<IPAddress> Gateways, IReadOnlyList<IPAddress> DnsServers)
 {
@@ -62,6 +71,16 @@ public sealed record WifiProfileInput(string Name, string Ssid, string Security,
 }
 public sealed record EnterpriseCredentials([property: System.Text.Json.Serialization.JsonIgnore] string Username, [property: System.Text.Json.Serialization.JsonIgnore] string Password, [property: System.Text.Json.Serialization.JsonIgnore] string Domain, bool Remember)
 {
+    public static bool TrySplitAccount(string account, out string username, out string domain)
+    {
+        account = account.Trim();
+        int separator = account.IndexOf('\\');
+        domain = separator < 0 ? "" : account[..separator].Trim();
+        username = account[(separator + 1)..].Trim();
+        return username.Length is > 0 and <= 256 && !username.Contains('\\') &&
+            (separator < 0 || domain.Length is > 0 and <= 256) && !account.Any(char.IsControl);
+    }
+
     public override string ToString() => "Enterprise credentials (redacted)";
 }
 public interface IWifiService
@@ -73,7 +92,7 @@ public interface IWifiService
     Task DisconnectAsync(Guid adapter, CancellationToken token);
     Task SaveProfileAsync(Guid adapter, string xml, bool overwrite, CancellationToken token);
     Task DeleteProfileAsync(Guid adapter, string profile, CancellationToken token);
-    Task SetEnterpriseCredentialsAsync(Guid adapter, string profile, EnterpriseCredentials credentials, CancellationToken token);
+    Task SetEnterpriseCredentialsAsync(Guid adapter, WifiProfile profile, EnterpriseCredentials credentials, CancellationToken token);
 }
 public interface IWifiCredentialVault
 {

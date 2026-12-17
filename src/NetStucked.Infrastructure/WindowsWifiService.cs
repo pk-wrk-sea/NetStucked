@@ -45,7 +45,7 @@ public sealed partial class WindowsWifiService : IWifiService, IWifiConnectionDi
         if (available != 0) notices.Add("SSID availability: " + Error(available) + (available == 5 ? ". Check Windows Location / Wi-Fi permissions." : ""));
         else
         {
-            try { networks.AddRange(ReadList<AvailableNetwork>(availableData, 4096).Select(n => new WifiNetwork(SsidText(n.Ssid), SsidHex(n.Ssid), n.Profile, Auth(n.Auth), checked((int)n.Signal), n.Connectable != 0))); }
+            try { networks.AddRange(ReadList<AvailableNetwork>(availableData, 4096).Select(n => new WifiNetwork(SsidText(n.Ssid), SsidHex(n.Ssid), n.Profile, Auth(n.Auth), checked((int)n.Signal), n.Connectable != 0, Cipher(n.Cipher)))); }
             finally { Native.WlanFreeMemory(availableData); }
         }
         string? connected = null, ssid = null; int? signal = null;
@@ -159,13 +159,15 @@ public sealed partial class WindowsWifiService : IWifiService, IWifiConnectionDi
     {
         using var handle = Open(); token.ThrowIfCancellationRequested(); Check(Native.WlanDeleteProfile(handle.Handle, ref adapter, profile, IntPtr.Zero)); return Task.CompletedTask;
     }, token);
-    public Task SetEnterpriseCredentialsAsync(Guid adapter, string profile, EnterpriseCredentials credentials, CancellationToken token) => Mutate(async () =>
+    public Task SetEnterpriseCredentialsAsync(Guid adapter, WifiProfile profile, EnterpriseCredentials credentials, CancellationToken token) => Mutate(async () =>
     {
         var snapshot = await ReadAsync(adapter, token).ConfigureAwait(false);
-        var selected = snapshot.Profiles.Single(p => p.Name == profile);
-        if (selected.Eap != "PEAP / MSCHAPv2" || selected.PolicyManaged) throw new InvalidOperationException("Credentials are managed by Windows/IT for this EAP method or policy. Only user PEAP-MSCHAPv2 credentials can be entered here.");
+        var selected = snapshot.Profiles.SingleOrDefault(p => p.Name == profile.Name);
+        if (selected is null || !selected.MatchesConfiguration(profile))
+            throw new InvalidOperationException("The Windows profile changed. Refresh and check the selected network.");
+        if (!selected.CanSaveAccount) throw new InvalidOperationException("Windows or IT manages sign-in for this profile.");
         using var handle = Open(); token.ThrowIfCancellationRequested();
-        Check(Native.WlanSetProfileEapXmlUserData(handle.Handle, ref adapter, profile, 0, WifiProfileXml.PeapCredentials(credentials), IntPtr.Zero));
+        Check(Native.WlanSetProfileEapXmlUserData(handle.Handle, ref adapter, profile.Name, 0, WifiProfileXml.PeapCredentials(credentials), IntPtr.Zero));
     }, token);
     private async Task Mutate(Func<Task> action, CancellationToken token)
     {
@@ -184,7 +186,12 @@ public sealed partial class WindowsWifiService : IWifiService, IWifiConnectionDi
     private static string SsidHex(Ssid ssid) => Convert.ToHexString(ssid.Bytes.AsSpan(0, (int)Math.Min(ssid.Length, 32)));
     private static string SsidText(Ssid ssid) => Encoding.UTF8.GetString(ssid.Bytes, 0, (int)Math.Min(ssid.Length, 32));
     private static string State(int value) => value switch { 0 => "Not ready", 1 => "Connected", 2 => "Ad hoc", 3 => "Disconnecting", 4 => "Disconnected", 5 => "Associating", 6 => "Discovering", 7 => "Authenticating", _ => "Unknown" };
-    private static string Auth(uint value) => value switch { 1 => "Open", 3 => "WPA-Enterprise", 4 => "WPA-Personal", 5 => "WPA-None", 6 => "WPA2-Enterprise", 7 => "WPA2-Personal", 8 => "WPA3-Enterprise", 9 => "WPA3-Personal", 10 => "OWE", 11 => "WPA3-Enterprise", _ => "Other / Windows-managed" };
+    private static string Auth(uint value) => value switch { 1 => "Open", 3 => "WPA-Enterprise", 4 => "WPA-Personal", 5 => "WPA-None", 6 => "WPA2-Enterprise", 7 => "WPA2-Personal", 8 => "WPA3-Enterprise 192", 9 => "WPA3-Personal", 10 => "OWE", 11 => "WPA3-Enterprise", _ => "Other / Windows-managed" };
+    private static string Cipher(uint value) => value switch
+    {
+        0 => "none", 1 or 5 or 0x101 => "WEP", 2 => "TKIP", 4 => "AES",
+        8 => "GCMP", 9 => "GCMP256", 10 => "CCMP256", _ => ""
+    };
     private static string Error(uint code) => code == 1062 ? "Windows WLAN AutoConfig service is stopped. Enable it in Windows when Wi-Fi hardware is available. (Windows 1062)" : new Win32Exception(unchecked((int)code)).Message + $" (Windows {code})";
     private static string Reason(uint code) { var text = new StringBuilder(1024); return Native.WlanReasonCodeToString(code, 1024, text, IntPtr.Zero) == 0 ? text.ToString() : $"WLAN reason {code}"; }
     private static void Check(uint code, uint reason = 0) { if (code != 0) throw new InvalidOperationException(Error(code) + (reason != 0 ? ": " + Reason(reason) : "")); }

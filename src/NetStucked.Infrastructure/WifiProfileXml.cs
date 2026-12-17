@@ -27,11 +27,58 @@ public static class WifiProfileXml
         string hex = ssid?.Element(Wlan + "hex")?.Value.ToUpperInvariant() ?? Convert.ToHexString(Encoding.UTF8.GetBytes(ssid?.Element(Wlan + "name")?.Value ?? ""));
         if (hex.Length is < 2 or > 64 || hex.Length % 2 != 0 || !hex.All(Uri.IsHexDigit)) throw new ArgumentException("Invalid SSID bytes.");
         string ssidName = ssid?.Element(Wlan + "name")?.Value ?? Encoding.UTF8.GetString(Convert.FromHexString(hex));
-        string auth = Value("authentication");
-        string security = auth switch { "WPA2PSK" => "WPA2-Personal", "WPA3SAE" => "WPA3-Personal", "WPA2" => "WPA2-Enterprise", "WPA3ENT" or "WPA3ENT192" => "WPA3-Enterprise", "open" => "Open", _ => auth };
-        var types = root.Descendants().Where(e => e.Name.LocalName == "Type").Select(e => e.Value).ToHashSet();
-        string eap = types.Contains("25") ? (types.Contains("26") ? "PEAP / MSCHAPv2" : "PEAP (Windows-managed)") : types.Contains("13") ? "EAP-TLS (certificate)" : Value("useOneX") == "true" ? "802.1X (Windows-managed)" : "—";
-        return new(name, ssidName, hex, security, eap, Value("connectionMode") == "auto", (flags & 1) != 0, priority, xml) { PerUser = (flags & 2) != 0 };
+        var settings = root.Element(Wlan + "MSM")?.Element(Wlan + "security");
+        var authEncryption = settings?.Element(Wlan + "authEncryption");
+        string auth = authEncryption?.Element(Wlan + "authentication")?.Value ?? "";
+        string security = auth switch
+        {
+            "WPA2PSK" => "WPA2-Personal", "WPA3SAE" => "WPA3-Personal", "WPA" => "WPA-Enterprise",
+            "WPA2" => "WPA2-Enterprise", "WPA3ENT" => "WPA3-Enterprise", "WPA3ENT192" or "WPA3" => "WPA3-Enterprise 192",
+            "open" => "Open", _ => auth
+        };
+        string cipher = authEncryption?.Element(Wlan + "encryption")?.Value ?? "";
+        var (eap, userPassword) = authEncryption?.Element(Wlan + "useOneX")?.Value is "true" or "1"
+            ? ReadEap(settings!) : ("—", false);
+        return new(name, ssidName, hex, security, eap, Value("connectionMode") == "auto", (flags & 1) != 0, priority, xml)
+        {
+            PerUser = (flags & 2) != 0, Cipher = cipher,
+            SupportsUserPassword = userPassword && auth is ("WPA2" or "WPA3ENT") &&
+                cipher is ("AES" or "GCMP" or "GCMP256" or "CCMP256")
+        };
+    }
+
+    private static (string Method, bool UserPassword) ReadEap(XElement security)
+    {
+        XNamespace oneX = "http://www.microsoft.com/networking/OneX/v1";
+        XNamespace host = "http://www.microsoft.com/provisioning/EapHostConfig";
+        XNamespace common = "http://www.microsoft.com/provisioning/EapCommon";
+        XNamespace connection = "http://www.microsoft.com/provisioning/BaseEapConnectionPropertiesV1";
+        XNamespace peap = "http://www.microsoft.com/provisioning/MsPeapConnectionPropertiesV1";
+        XNamespace chap = "http://www.microsoft.com/provisioning/MsChapV2ConnectionPropertiesV1";
+        var policy = security.Element(oneX + "OneX");
+        var config = policy?.Element(oneX + "EAPConfig")?.Element(host + "EapHostConfig");
+        var method = config?.Element(host + "EapMethod");
+        var outer = config?.Element(host + "Config")?.Element(connection + "Eap");
+        string? type = method?.Element(common + "Type")?.Value;
+        if (type == "13") return ("EAP-TLS (certificate)", false);
+        if (type != "25" || outer?.Element(connection + "Type")?.Value != "25" ||
+            method!.Elements().Any(e => e.Name.LocalName is ("VendorId" or "VendorType" or "AuthorId") && e.Value != "0"))
+            return ("802.1X (Windows-managed)", false);
+
+        // Only a nested Microsoft MSCHAPv2 method authorizes the two-field form.
+        var tunnel = outer.Element(peap + "EapType");
+        var inner = tunnel?.Element(connection + "Eap");
+        var passwordMethod = inner?.Element(chap + "EapType");
+        if (inner?.Element(connection + "Type")?.Value != "26" || passwordMethod is null ||
+            tunnel!.Elements(connection + "Eap").Count() != 1)
+            return ("PEAP (Windows-managed)", false);
+
+        bool manual = policy!.Element(oneX + "authMode")?.Value is (null or "user" or "machineOrUser") &&
+            policy.Element(oneX + "cacheUserData")?.Value is (null or "true" or "1") &&
+            policy.Element(oneX + "singleSignOn") is null &&
+            passwordMethod.Element(chap + "UseWinLogonCredentials")?.Value is (null or "false" or "0") &&
+            !tunnel.Descendants().Any(e => e.Name.LocalName == "PerformServerValidation" && e.Value is not ("true" or "1"));
+        return ("PEAP / MSCHAPv2", manual);
     }
     public static string Personal(WifiProfileInput input)
     {

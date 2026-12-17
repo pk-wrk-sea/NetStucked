@@ -32,7 +32,7 @@ public sealed partial class WindowsWifiService
         var timeline = new ConnectionProgress(progress);
         timeline.Set(WifiStage.Request, WifiCheckpointState.Running, "Preparing this Windows WLAN profile.");
         var fresh = Read(adapter, token).Profiles.FirstOrDefault(item => item.Name == profile.Name);
-        if (fresh is null || fresh.SsidHex != profile.SsidHex || fresh.Security != profile.Security || fresh.Eap != profile.Eap)
+        if (fresh is null || !fresh.MatchesConfiguration(profile))
         {
             timeline.Set(WifiStage.Request, WifiCheckpointState.Failed, "The selected Windows profile changed. Refresh the profile list.");
             return new(false, AdapterIpConfiguration.Empty, "Windows profile changed. Select the updated card.");
@@ -70,7 +70,8 @@ public sealed partial class WindowsWifiService
                     timeline.Set(WifiStage.Request, WifiCheckpointState.Failed, Error(requested));
                     return new(false, AdapterIpConfiguration.Empty, "Windows rejected the connection request.");
                 }
-                timeline.Set(WifiStage.Request, WifiCheckpointState.Passed, "Windows accepted the connection request.");
+                var security = string.Join(" · ", new[] { fresh.Security, fresh.Cipher, fresh.Eap }.Where(s => s is not ("" or "—")));
+                timeline.Set(WifiStage.Request, WifiCheckpointState.Passed, $"Windows accepted the request. Profile settings · {security}");
                 if (audit is null) timeline.Set(WifiStage.Association, WifiCheckpointState.Unknown, "WLAN operational events are unavailable.");
 
                 var deadline = Stopwatch.StartNew();

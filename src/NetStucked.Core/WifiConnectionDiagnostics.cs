@@ -16,11 +16,20 @@ public interface IWifiConnectionDiagnostics
 public sealed record WifiCard(string Ssid, string Security, string Eap, WifiProfile? Profile, int? Signal,
     string Availability, bool Connected, bool Connectable, bool HasSavedAccount)
 {
-    public bool CanSaveAccount => Profile is { PolicyManaged: false, Eap: "PEAP / MSCHAPv2" };
+    public bool CanSaveAccount => Profile?.CanSaveAccount == true;
+    public bool NeedsWindowsProfile => Profile is null;
+    public bool HasDistinctProfileName => Profile is not null && Profile.Name != Ssid;
+    public string ProfileLabel => HasDistinctProfileName ? $"Profile · {Profile!.Name}" : "";
     public bool NeedsAccount => CanSaveAccount && !HasSavedAccount && !Connected;
     public string AccountStatus => HasSavedAccount ? "Account saved in Windows" :
-        Profile is null ? "Set up a Windows profile to connect" :
-        CanSaveAccount ? "No account saved by NetStucked" : Eap == "—" ? "Windows profile" : "Authentication managed by Windows / IT";
+        Profile is null ? "Set up this network in Windows first" :
+        CanSaveAccount ? "Sign in with username and password" : Eap == "—" ? "Windows profile" : "Authentication managed by Windows / IT";
+
+    // A scan advertises default algorithms. Windows decides which settings are usable for a named profile.
+    private static bool Matches(WifiNetwork network, WifiProfile profile) =>
+        network.SsidHex == profile.SsidHex && (network.ProfileName == profile.Name ||
+            string.IsNullOrEmpty(network.ProfileName) && network.Security == profile.Security &&
+            (profile.Cipher.Length == 0 || network.Cipher == profile.Cipher));
 
     public static IReadOnlyList<WifiCard> Create(WifiSnapshot snapshot, IReadOnlySet<string> saved)
     {
@@ -28,9 +37,9 @@ public sealed record WifiCard(string Ssid, string Security, string Eap, WifiProf
         var cards = new List<WifiCard>();
         foreach (var profile in snapshot.Profiles)
         {
-            var matches = snapshot.Networks.Where(network => network.SsidHex == profile.SsidHex &&
-                (network.ProfileName == profile.Name || string.IsNullOrEmpty(network.ProfileName) && network.Security == profile.Security))
-                .OrderByDescending(network => network.Connectable).ThenByDescending(network => network.Signal).ToArray();
+            var matches = snapshot.Networks.Where(network => Matches(network, profile))
+                .OrderByDescending(network => network.ProfileName == profile.Name)
+                .ThenByDescending(network => network.Connectable).ThenByDescending(network => network.Signal).ToArray();
             handled.UnionWith(matches);
             var network = matches.FirstOrDefault();
             bool connected = snapshot.ConnectedProfile == profile.Name;
@@ -38,7 +47,7 @@ public sealed record WifiCard(string Ssid, string Security, string Eap, WifiProf
                 connected ? snapshot.Signal ?? network?.Signal : network?.Signal,
                 connected ? "Connected" : network is { Connectable: true } ? "Available" : network is not null ? "Unavailable in Windows" :
                     snapshot.AvailabilityKnown ? "Not currently visible" : "Availability unknown",
-                connected, !connected && (network?.Connectable == true || !snapshot.AvailabilityKnown), saved.Contains(profile.Name)));
+                connected, !connected && (network?.Connectable == true || !snapshot.AvailabilityKnown), profile.CanSaveAccount && saved.Contains(profile.Name)));
         }
         foreach (var group in snapshot.Networks.Where(network => !handled.Contains(network)).GroupBy(network => (network.SsidHex, network.Security)))
         {

@@ -1,5 +1,7 @@
 # Release and versioning register
 
+**2026-12-17 / 1.1.1 preparation.** The user requested publication of the Wi-Fi follow-up. [Profile selection](WIFI_PROFILE_VISIBILITY.md) and [Windows profile security detection](WIFI_ACCOUNT_DETECTION.md) include local verification and outstanding acceptance. Retain existing installation identity and published assets.
+
 **2026-12-17 / 1.1.0 published as GitHub Latest.** Wi-Fi profile cards, protected accounts, Connect, and connection checkpoints passed the Release build, 602 unit tests, Wi-Fi Windows fixture QA and the exact Portable and Installer workflow. [Publication verification](GITHUB_RELEASE_1.1.0_REPORT_2026-12-17.md) · [Scope](FEATURES_1.1.0.md).
 
 **2026-12-04 / 1.0.2 published as GitHub Latest:** responsive result/Port input/Updates/Zoom corrections are released. Final 599 tests, 422 native layout assertions, retained exact/native checks and four final release CI runs PASS. Six anonymous public assets, actual 1.0.1/current updater and installer/helper staging verified; 132 older assets, 34 tag refs, installed baseline and original dirty checkout preserved. [Immutable source/assets and actual verification](GITHUB_RELEASE_1.0.2_REPORT_2026-12-04.md) / [QA and open physical/manual gates](QA_1.0.2.md). No Setup; earlier preparation entries below are historical.
