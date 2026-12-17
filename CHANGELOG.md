@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.2 — 2026-12-17
+## 1.1.2 — 2026-12-17 (published)
 
 - Wi-Fi Diagnostics adds [Info and Compare](docs/WIFI_INFO_HISTORY.md) to SSID cards with local per-profile snapshots, saved connection checkpoints and Windows connection results while the app runs.
 

@@ -1,5 +1,7 @@
 # Implementation status — 2026-10-09
 
+**2026-12-17 · 1.1.2 published.** [Release verification](GITHUB_RELEASE_1.1.2_REPORT_2026-12-17.md) covers 632 tests, 46 Wi-Fi checks, all public downloads and the update from 1.1.1. Hardware and installation acceptance remain open.
+
 **2026-12-17 · 1.1.2.** [Wi-Fi Info and history](WIFI_INFO_HISTORY.md) implemented in the desktop app. [QA and remaining enterprise lab acceptance](QA_WIFI_INFO_HISTORY.md).
 
 **2026-12-17 · 1.1.1 published.** [Release verification](GITHUB_RELEASE_1.1.1_REPORT_2026-12-17.md) covers the 625-test rerun, Windows workflows, public downloads and update from 1.1.0. Live enterprise Wi-Fi and actual installation remain open.

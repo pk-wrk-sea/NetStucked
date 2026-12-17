@@ -1,5 +1,7 @@
 # Release and versioning register
 
+**2026-12-17 / 1.1.2 published as GitHub Latest.** [Verified source, downloads, helper staging and public updater](GITHUB_RELEASE_1.1.2_REPORT_2026-12-17.md).
+
 **2026-12-17 / 1.1.2 preparation.** The user requested publication of [Wi-Fi Info and Compare](WIFI_INFO_HISTORY.md). Keep the existing installation identity. [Fixture QA and open acceptance](QA_WIFI_INFO_HISTORY.md).
 
 **2026-12-17 / 1.1.1 published as GitHub Latest.** [Source, downloads, Windows checks, public updater and remaining acceptance](GITHUB_RELEASE_1.1.1_REPORT_2026-12-17.md).
