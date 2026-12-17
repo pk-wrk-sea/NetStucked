@@ -1,11 +1,11 @@
 # Changelog
 
-## 1.1.0 — Wi-Fi profiles and connection diagnostics
+## 1.1.0 — 2026-12-17 (published)
 
 - Show Windows Wi-Fi profiles and visible SSIDs as cards with signal, authentication method, availability, and current connection.
 - Connect from saved profiles. Store supported PEAP accounts for the selected Windows user and profile, with explicit password reveal from Credential Manager.
 - Follow each attempt from the Windows request through association, 802.1X, Wi-Fi link, adapter IP and gateway check. Display the observed addresses, gateway and DNS servers.
-- [Scope](docs/FEATURES_1.1.0.md) · [Verification](docs/QA_1.1.0.md)
+- [Scope](docs/FEATURES_1.1.0.md) · [Verification](docs/GITHUB_RELEASE_1.1.0_REPORT_2026-12-17.md)
 
 ## 1.0.2 — 2026-12-04 (published)
 
