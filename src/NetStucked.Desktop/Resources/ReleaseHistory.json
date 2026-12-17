@@ -1,5 +1,10 @@
 [
   {
+    "Version": "1.1.0",
+    "Date": "2026-12-17",
+    "Notes": "Wi-Fi Diagnostics shows visible SSIDs and Windows profiles as cards. Save supported PEAP credentials per user and profile in Windows, explicitly view saved passwords, and connect from the card. Follow Windows association, 802.1X, link, IP and configured gateway checkpoints. Enterprise Wi-Fi hardware acceptance remains open."
+  },
+  {
     "Version": "1.0.2",
     "Date": "2026-12-04",
     "Notes": "Responsive layout corrections: keep Traceroute, DNS, Subnet and Dashboard results reachable in short or zoomed windows; correct nested scroll extents while retaining finite virtualized tables. Wrap Port History choices and the full unsigned-installer acknowledgement; adapt update actions to available width. Add Zoom plus and flexible controls, useful default column order and consistent secondary toolbar icons. Align Traceroute target actions. Preserve saved diagnostic layouts, network measurements, install identity/path/logo, user data and prior releases. Physical DPI/accessibility and clean-machine Setup acceptance remain open."

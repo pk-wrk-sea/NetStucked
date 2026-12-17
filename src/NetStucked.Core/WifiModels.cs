@@ -29,6 +29,7 @@ public sealed record WifiSnapshot(DateTimeOffset ObservedAt, WifiAdapter Adapter
     AdapterIpConfiguration Ip, string? Notice = null)
 {
     public string Identity => $"{Adapter.Id}/{ConnectedProfile}/{ConnectedSsid}/{Ip.Identity}";
+    public bool AvailabilityKnown { get; init; } = true;
 }
 public sealed record WifiEvent(DateTimeOffset Time, string Adapter, string Profile, string Event, string Result, string Message);
 public sealed record WifiProfileMetadata(string Description = "", DateTimeOffset? LastUsed = null, Guid? TestProfileId = null);
@@ -76,6 +77,7 @@ public interface IWifiService
 }
 public interface IWifiCredentialVault
 {
+    bool Contains(Guid adapter, string profile);
     EnterpriseCredentials? Read(Guid adapter, string profile);
     void Write(Guid adapter, string profile, EnterpriseCredentials credentials);
     void Delete(Guid adapter, string profile);

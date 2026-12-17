@@ -88,6 +88,13 @@ public partial class App : Application
         services.AddSingleton(sp => new Lazy<IpsCoverageViewModel>(sp.GetRequiredService<IpsCoverageViewModel>));
         services.AddSingleton(sp => new Lazy<ConfigCollectorViewModel>(sp.GetRequiredService<ConfigCollectorViewModel>));
         services.AddSingleton<DnsResolverViewModel>(); services.AddSingleton<SubnetCalculatorViewModel>();
+        services.AddSingleton<WindowsWifiService>();
+        services.AddSingleton<IWifiService>(sp => sp.GetRequiredService<WindowsWifiService>());
+        services.AddSingleton<IWifiConnectionDiagnostics>(sp => sp.GetRequiredService<WindowsWifiService>());
+        services.AddSingleton<IWifiCredentialVault, WindowsWifiCredentialVault>();
+        services.AddSingleton<IWifiAccountDialogs, WifiAccountDialogs>();
+        services.AddSingleton<WifiProfilesViewModel>();
+        services.AddSingleton(sp => new Lazy<WifiProfilesViewModel>(sp.GetRequiredService<WifiProfilesViewModel>));
         services.AddSingleton<MacCheckerViewModel>(); services.AddSingleton<UrlCheckerViewModel>();
         services.AddSingleton<MultiTargetPortService>();
         services.AddSingleton<PortTestViewModel>(); services.AddSingleton<UpdatesViewModel>();

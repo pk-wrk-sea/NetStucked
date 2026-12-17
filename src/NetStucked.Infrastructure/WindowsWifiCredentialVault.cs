@@ -10,6 +10,17 @@ namespace NetStucked.Infrastructure;
 public sealed class WindowsWifiCredentialVault : IWifiCredentialVault
 {
     public static string Target(Guid adapter, string profile) => "NetStucked/WLAN/" + adapter.ToString("N") + "/" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(profile)));
+    public bool Contains(Guid adapter, string profile)
+    {
+        if (CredRead(Target(adapter, profile), 1, 0, out var pointer))
+        {
+            CredFree(pointer);
+            return true;
+        }
+        int error = Marshal.GetLastWin32Error();
+        if (error == 1168) return false;
+        throw new Win32Exception(error, "Windows Credential Manager could not check this profile credential.");
+    }
     public EnterpriseCredentials? Read(Guid adapter, string profile)
     {
         if (!CredRead(Target(adapter, profile), 1, 0, out var pointer)) { int error = Marshal.GetLastWin32Error(); if (error == 1168) return null; throw new Win32Exception(error, "Windows Credential Manager could not read this profile credential."); }
