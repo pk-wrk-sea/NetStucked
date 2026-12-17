@@ -1,6 +1,6 @@
 # Release and versioning register
 
-**2026-12-17 / 1.2.0** · User-approved [Multi-Point Capture and NAT matching](CAPTURE_1.2.0.md) with Wi-Fi restored to the v1.1.1 feature set. Local fixture checks passed. Release verification and live acceptance are tracked separately.
+**2026-12-17 / 1.2.0 published** · [Multi-Point Capture and NAT matching](CAPTURE_1.2.0.md) with Wi-Fi restored to v1.1.1. [Verified downloads, helper and public update](GITHUB_RELEASE_1.2.0_REPORT_2026-12-17.md).
 
 **2026-12-17 / 1.1.2 published as GitHub Latest.** [Verified source, downloads, helper staging and public updater](GITHUB_RELEASE_1.1.2_REPORT_2026-12-17.md).
 
