@@ -1,5 +1,7 @@
 # NetStucked engineering rules
 
+- The 2026-12-17 follow-up approves [Wi-Fi Info and Compare](docs/WIFI_INFO_HISTORY.md) and explicitly requests publication of 1.1.2. Preserve previous release assets and installation identity. Verify the exact Portable, helper, Installer and public updater using isolated data. Do not run Setup or change the working Wi-Fi connection.
+
 - The 2026-12-17 follow-up authorizes publication of the completed [profile visibility](docs/WIFI_PROFILE_VISIBILITY.md) and [two-field sign-in](docs/WIFI_ACCOUNT_DETECTION.md) work as the next patch, 1.1.1. Preserve prior tags, assets and installed user data. Use the exact Portable and Installer workflow, isolated fixtures and public updater verification. No Setup execution or working-network changes.
 
 - The human instruction of 2026-12-17 approves the Wi-Fi Profiles card mockup, profile-scoped Windows credential storage and on-demand password viewing, Connect and connection checkpoints through address and configured gateway, and publication of v1.1.0. Follow [the feature scope](docs/FEATURES_1.1.0.md) and exact package workflow. Use existing Windows WLAN security policy and user-owned fixtures. Actual enterprise Wi-Fi acceptance requires an authorized lab. Keep prior release assets and the installed application intact during verification.

@@ -1,5 +1,7 @@
 # Feature and navigation registry
 
+**2026-12-17 · Wi-Fi Diagnostics.** Each SSID card has [Info, saved attempts and Compare](WIFI_INFO_HISTORY.md). Included in 1.1.2.
+
 **2026-12-17 · 1.1.1.** [Automatic Windows profile detection and two-field sign-in](WIFI_ACCOUNT_DETECTION.md) in Wi-Fi Diagnostics.
 
 **2026-12-17 · 1.1.1.** Wi-Fi Diagnostics supports [selecting visible Windows profiles](WIFI_PROFILE_VISIBILITY.md) per adapter.

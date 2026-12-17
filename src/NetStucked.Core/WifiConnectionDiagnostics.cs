@@ -3,7 +3,10 @@ namespace NetStucked.Core;
 public enum WifiStage { Request, Association, Authentication, Link, Ip, Gateway }
 public enum WifiCheckpointState { Pending, Running, Passed, Failed, Unknown, Skipped }
 
-public sealed record WifiCheckpoint(WifiStage Stage, WifiCheckpointState State, TimeSpan Elapsed, string Evidence);
+public sealed record WifiCheckpoint(WifiStage Stage, WifiCheckpointState State, TimeSpan Elapsed, string Evidence)
+{
+    public TimeSpan? ObservedDuration { get; init; }
+}
 
 public sealed record WifiConnectionResult(bool Connected, AdapterIpConfiguration Ip, string Summary);
 
@@ -17,6 +20,7 @@ public sealed record WifiCard(string Ssid, string Security, string Eap, WifiProf
     string Availability, bool Connected, bool Connectable, bool HasSavedAccount)
 {
     public bool CanSaveAccount => Profile?.CanSaveAccount == true;
+    public string SsidHex { get; init; } = Profile?.SsidHex ?? "";
     public bool NeedsWindowsProfile => Profile is null;
     public bool HasDistinctProfileName => Profile is not null && Profile.Name != Ssid;
     public string ProfileLabel => HasDistinctProfileName ? $"Profile · {Profile!.Name}" : "";
@@ -53,7 +57,8 @@ public sealed record WifiCard(string Ssid, string Security, string Eap, WifiProf
         {
             var network = group.MaxBy(item => item.Signal)!;
             cards.Add(new(string.IsNullOrEmpty(network.Ssid) ? "Hidden SSID" : network.Ssid, network.Security, "—", null,
-                network.Signal, network.Connectable ? "Available" : "Unavailable in Windows", false, false, false));
+                network.Signal, network.Connectable ? "Available" : "Unavailable in Windows", false, false, false)
+                { SsidHex = network.SsidHex });
         }
         return cards.OrderByDescending(card => card.Connected).ThenByDescending(card => card.Signal).ThenBy(card => card.Ssid, StringComparer.CurrentCulture).ToArray();
     }

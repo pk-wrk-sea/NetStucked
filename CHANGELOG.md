@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2 — 2026-12-17
+
+- Wi-Fi Diagnostics adds [Info and Compare](docs/WIFI_INFO_HISTORY.md) to SSID cards with local per-profile snapshots, saved connection checkpoints and Windows connection results while the app runs.
+
 ## 1.1.1 — 2026-12-17 (published)
 
 - Sign in to supported Wi-Fi profiles with just a username and password. NetStucked reads Windows security settings and recognizes domain-qualified usernames.
