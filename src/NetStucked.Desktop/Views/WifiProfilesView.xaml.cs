@@ -39,7 +39,7 @@ public partial class WifiProfilesView : UserControl
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs args)
     {
         if (args.PropertyName == nameof(WifiProfilesViewModel.HasAttempt) && _viewModel?.HasAttempt == true)
-            _ = Dispatcher.InvokeAsync(() => { if (IsVisible) Timeline.BringIntoView(new Rect(0, 0, 1, 28)); }, DispatcherPriority.Loaded);
+            _ = Dispatcher.InvokeAsync(() => { if (IsVisible) Timeline.BringIntoView(); }, DispatcherPriority.Loaded);
     }
 
     private void BackToProfiles_Click(object sender, RoutedEventArgs e) => Profiles.BringIntoView(new Rect(0, 0, 1, 28));

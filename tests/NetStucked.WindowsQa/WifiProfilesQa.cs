@@ -89,7 +89,11 @@ internal static partial class Program
                 window.Width = 760;
                 window.Height = 530;
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                await Capture100(window, output, "WiFi-" + theme, 760, 530);
+                await Capture100(window, output, "WiFi-cards-" + theme, 760, 530);
+                var view = Descendants<WifiProfilesView>(window).Single(element => element.IsVisible);
+                ((FrameworkElement)view.FindName("Timeline")).BringIntoView();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                await Capture100(window, output, "WiFi-timeline-" + theme, 760, 530);
             }
             await main.PrepareForUpdateAsync();
             var settings = Directory.EnumerateFiles(Path.Combine(output, "isolated"), "*.json").Select(File.ReadAllText);
