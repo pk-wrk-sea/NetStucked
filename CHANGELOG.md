@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.1 — 2026-12-17
+## 1.1.1 — 2026-12-17 (published)
 
 - Sign in to supported Wi-Fi profiles with just a username and password. NetStucked reads Windows security settings and recognizes domain-qualified usernames.
 - Choose which Windows profile cards appear in Wi-Fi Diagnostics. The selection stays with each adapter across scans and restarts. **Show all** restores nearby networks and all profiles.

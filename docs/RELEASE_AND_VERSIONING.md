@@ -1,5 +1,7 @@
 # Release and versioning register
 
+**2026-12-17 / 1.1.1 published as GitHub Latest.** [Source, downloads, Windows checks, public updater and remaining acceptance](GITHUB_RELEASE_1.1.1_REPORT_2026-12-17.md).
+
 **2026-12-17 / 1.1.1 preparation.** The user requested publication of the Wi-Fi follow-up. [Profile selection](WIFI_PROFILE_VISIBILITY.md) and [Windows profile security detection](WIFI_ACCOUNT_DETECTION.md) include local verification and outstanding acceptance. Retain existing installation identity and published assets.
 
 **2026-12-17 / 1.1.0 published as GitHub Latest.** Wi-Fi profile cards, protected accounts, Connect, and connection checkpoints passed the Release build, 602 unit tests, Wi-Fi Windows fixture QA and the exact Portable and Installer workflow. [Publication verification](GITHUB_RELEASE_1.1.0_REPORT_2026-12-17.md) · [Scope](FEATURES_1.1.0.md).
