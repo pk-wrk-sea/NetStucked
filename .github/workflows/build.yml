@@ -11,6 +11,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Verify offline capture and NAT correlation
+        run: node --test tests/Capture/nat.test.cjs
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'

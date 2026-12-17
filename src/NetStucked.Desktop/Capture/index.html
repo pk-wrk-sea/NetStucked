@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; worker-src blob:; img-src data:">
+<title>Multi-Point Capture | Offline · NetStucked</title>
+<link rel="stylesheet" href="capture.css">
+</head>
+<body><header><div class="brand"><span class="mark" id="logo"></span>NetStucked<span class="divider"></span><span class="muted" style="letter-spacing:0;font-weight:500">Packet Analyzer</span></div><div class="row"><span class="tag quiet">Offline</span><button class="bare" id="help"></button></div></header>
+<main id="app"></main><dialog id="dlg"></dialog><input type="file" accept=".pcap,.pcapng,.cap" hidden id="picker"><div role="status" id="toast"></div>
+<script src="pcap.js"></script>
+<script src="nat.js"></script>
+<script src="app.js"></script>
+</body></html>

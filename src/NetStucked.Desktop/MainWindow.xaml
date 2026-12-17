@@ -7,6 +7,21 @@
     <Style x:Key="ActivityDot" TargetType="Ellipse"><Setter Property="Width" Value="7"/><Setter Property="Height" Value="7"/><Setter Property="Fill" Value="{DynamicResource SuccessBrush}"/><Setter Property="Margin" Value="9,0,0,0"/><Setter Property="Effect"><Setter.Value><DropShadowEffect Color="#00D88B" BlurRadius="7" ShadowDepth="0" Opacity="0.65"/></Setter.Value></Setter></Style>
 
 <DataTemplate DataType="{x:Type vm:PlaceholderViewModel}"><Border Style="{StaticResource Card}" VerticalAlignment="Top"><TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="8"/></Border></DataTemplate><DataTemplate DataType="{x:Type vm:AppearanceViewModel}"><views:SettingsView/></DataTemplate>
+<DataTemplate DataType="{x:Type vm:CaptureViewModel}">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel>
+      <Border Style="{StaticResource Card}">
+        <StackPanel>
+          <TextBlock FontWeight="SemiBold" Text="Compare TCP across capture points" TextWrapping="Wrap"/>
+          <TextBlock Text="Arrange the capture points in order. Attach one PCAP or PCAPNG per interface, enter the original IPv4 endpoints and destination port, then select Play." Margin="0,8" TextWrapping="Wrap"/>
+          <TextBlock Text="The analyzer opens in your default browser and reads files locally. Close the tab to release the captures. NAT matches are estimates unless verified with a matching session log." Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
+          <Button Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Command="{Binding OpenCommand}" Content="Open offline analyzer" Margin="0,12,0,0"/>
+          <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</DataTemplate>
 <DataTemplate DataType="{x:Type vm:WifiProfilesViewModel}"><views:WifiProfilesView/></DataTemplate>
 <Style x:Key="CompactNav" TargetType="RadioButton" BasedOn="{StaticResource Nav}"><Setter Property="Padding" Value="9,7"/><Setter Property="Margin" Value="0,1"/></Style>
 <Style x:Key="NavigationSection" TargetType="TextBlock"><Setter Property="FontSize" Value="{DynamicResource TextSize9}"/><Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/><Setter Property="Margin" Value="9,9,0,4"/><Setter Property="Visibility" Value="{Binding ShowNavigationLabels, Converter={StaticResource BoolVisibility}}"/></Style>
@@ -23,6 +38,11 @@
                        IsChecked="{Binding SelectedPage, Converter={StaticResource PageSelected}, ConverterParameter='Wi-Fi Diagnostics', Mode=OneWay}"
                        Command="{Binding NavigateCommand}" CommandParameter="Wi-Fi Diagnostics" Margin="0">
             <StackPanel Orientation="Horizontal"><b:NavigationIcon IconName="network" Width="16" Height="16"/><TextBlock Text="Wi-Fi Diagnostics" Style="{StaticResource NavigationLabel}"/></StackPanel>
+          </RadioButton>
+          <RadioButton Style="{StaticResource CompactNav}" GroupName="Navigation" ToolTip="Multi-Point Capture" AutomationProperties.Name="Multi-Point Capture"
+                       IsChecked="{Binding SelectedPage, Converter={StaticResource PageSelected}, ConverterParameter='Multi-Point Capture', Mode=OneWay}"
+                       Command="{Binding NavigateCommand}" CommandParameter="Multi-Point Capture" Margin="0">
+            <StackPanel Orientation="Horizontal"><b:NavigationIcon IconName="chart-no-axes-combined" Width="16" Height="16"/><TextBlock Text="Multi-Point Capture" Style="{StaticResource NavigationLabel}"/></StackPanel>
           </RadioButton></StackPanel></ScrollViewer></DockPanel>
     </Border>
     <Grid Grid.ColumnSpan="2" Grid.RowSpan="2" Panel.ZIndex="2" HorizontalAlignment="Left" Width="{Binding NavigationPanelWidth}">

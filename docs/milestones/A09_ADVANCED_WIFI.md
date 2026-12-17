@@ -1,5 +1,7 @@
 # A09 — Advanced Wi-Fi / Enterprise EAP enhancements
 
+**2026-12-17 / 1.2.0** · User-approved [Multi-Point Capture and NAT matching](../CAPTURE_1.2.0.md) with Wi-Fi restored to the v1.1.1 feature set. Local fixture checks passed. Release verification and live acceptance are tracked separately.
+
 The 2026-12-17 follow-up approves [Info and Compare](../WIFI_INFO_HISTORY.md) for each SSID. The 1.1.2 slice leaves enterprise hardware acceptance and the wider A09 milestone open.
 
 The 2026-12-17 approval covers SSID cards, existing Windows profiles, user-scoped PEAP credential storage and reveal, Connect, and connection checkpoints for v1.1.0. [Approved slice](../FEATURES_1.1.0.md) · [Verification and open hardware acceptance](../QA_1.1.0.md).

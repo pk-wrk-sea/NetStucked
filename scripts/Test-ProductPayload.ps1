@@ -18,6 +18,13 @@ $forbidden = @($files | Where-Object {
 if ($forbidden.Count) { throw ('Retired runtime files remain: ' + (($forbidden | Select-Object -ExpandProperty Name) -join ', ')) }
 $deps = Get-Content -LiteralPath (Join-Path $candidate 'NetStucked.deps.json') -Raw | ConvertFrom-Json
 if ($deps.libraries.PSObject.Properties.Name | Where-Object { $_ -match '^(Tmds\.Ssh|SSH\.NET|Microsoft\.Web\.WebView2)/' }) { throw 'Retired production dependency remains in the runtime graph.' }
+foreach ($name in 'index.html','pcap.js','nat.js','app.js','capture.css') {
+    $path = Join-Path $candidate "Capture/$name"
+    $source = Join-Path $repoRoot "src/NetStucked.Desktop/Capture/$name"
+    if (!(Test-Path -LiteralPath $path -PathType Leaf) -or (Get-FileHash $path).Hash -ne (Get-FileHash $source).Hash) {
+        throw "Capture asset missing or differs from source: $name"
+    }
+}
 $manifest = [ordered]@{
     Version = $version
     Commit = (git -C $repoRoot rev-parse HEAD)

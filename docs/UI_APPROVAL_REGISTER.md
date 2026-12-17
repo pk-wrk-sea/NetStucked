@@ -1,5 +1,7 @@
 # UI approval register
 
+**2026-12-17 / 1.2.0** · User-approved [Multi-Point Capture and NAT matching](CAPTURE_1.2.0.md) with Wi-Fi restored to the v1.1.1 feature set. Local fixture checks passed. Release verification and live acceptance are tracked separately.
+
 **2026-12-17 · Wi-Fi Info.** The user approved the network-info mockup and requested per-card Info, automatic snapshots and historical Compare. [Implementation](WIFI_INFO_HISTORY.md) and [QA](QA_WIFI_INFO_HISTORY.md) are recorded separately. The subsequent user request authorizes publication as 1.1.2.
 
 **2026-12-17 · Wi-Fi sign-in.** The user requested only Username and Password, with [security settings detected in the background](WIFI_ACCOUNT_DETECTION.md). Publication is authorized for 1.1.1.

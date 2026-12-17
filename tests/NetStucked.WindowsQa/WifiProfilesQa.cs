@@ -61,9 +61,6 @@ internal static partial class Program
         window.Show();
         try
         {
-            var history = provider.GetRequiredService<WifiHistory>();
-            history.Start();
-            await Until(() => fixture.Receive is not null);
             Require(!provider.GetRequiredService<Lazy<WifiProfilesViewModel>>().IsValueCreated, "Wi-Fi reads stay lazy at startup");
             main.NavigateCommand.Execute("Wi-Fi Diagnostics");
             var vm = (WifiProfilesViewModel)main.CurrentPage;
@@ -71,11 +68,6 @@ internal static partial class Program
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Require(Descendants<WifiProfilesView>(window).Any(view => view.IsVisible) && vm.Cards.Count == 3, "Wi-Fi nav opens three fixture cards");
             var enterprise = vm.Cards.Single(card => card.Profile?.Name == fixture.Enterprise.Name);
-            Require(Descendants<Button>(window).Count(b => b.IsVisible && b.Command == vm.ShowInfoCommand &&
-                b.CommandParameter is WifiCard) == 3, "Every card has its own Info action");
-            await vm.ShowInfoCommand.ExecuteAsync(vm.Cards.Single(c => c.NeedsWindowsProfile));
-            Require(vm.Info is { HasData: false, CanCompare: false }, "Nearby network has no borrowed IP or history");
-            vm.CloseInfoCommand.Execute(null);
             await Capture100(window, output, "WiFi-before-sign-in", 1200, 720);
             Require(Descendants<Button>(window).Any(button => button.IsVisible && Equals(button.Content, "Sign in & connect") &&
                 button.Command == vm.SaveAccountCommand && ReferenceEquals(button.CommandParameter, enterprise)), "Sign in targets the correct account and SSID");
@@ -91,54 +83,14 @@ internal static partial class Program
             Require(!vault.Contains(fixture.Adapter.Id, fixture.Cert.Name) && !vault.Contains(Guid.NewGuid(), fixture.Enterprise.Name), "Credential Manager keeps profile and adapter keys isolated");
             await vm.ShowPasswordCommand.ExecuteAsync(vm.Cards.Single(card => card.Profile?.Name == fixture.Enterprise.Name));
             Require(dialogs.RevealMatched, "Only an explicit password action retrieves the saved credential");
-            await vm.ShowInfoCommand.ExecuteAsync(vm.Cards.Single(c => c.Profile == fixture.Enterprise));
-            Require(vm.Info is { Attempts.Count: 2, Selected.Current: true, Baseline.Current: false } &&
-                vm.Info.Address.First().Value == "192.0.2.21", "Current values and one saved attempt remain separate");
-            vm.Info!.Selected = vm.Info.Attempts.Last();
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            var panel = Descendants<WifiInfoView>(window).Single(v => v.IsVisible);
-            var tabs = Descendants<TabControl>(panel).Single();
-            panel.BringIntoView();
-            await Capture100(window, output, "WiFi-info-IP", 1130, 765);
-            provider.GetRequiredService<ThemeService>().Apply("Dark");
-            tabs.SelectedIndex = 1;
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            panel.BringIntoView();
-            await Capture100(window, output, "WiFi-info-adapter", 1130, 765);
-            provider.GetRequiredService<ThemeService>().Apply("Light");
-            vm.CloseInfoCommand.Execute(null);
             await CheckProfileSelectionAsync(window, vm, fixture, vault, dialogs, output);
             await vm.ConnectCommand.ExecuteAsync(vm.Cards.Single(card => card.Profile?.Name == fixture.Cert.Name));
-            fixture.HideDetails = true;
             await vm.ConnectCommand.ExecuteAsync(vm.Cards.Single(card => card.Profile?.Name == fixture.Enterprise.Name));
-            fixture.HideDetails = false;
-            var fallback = (await history.ReadAsync(WifiNetworkKey.For(fixture.Adapter.Id, fixture.Enterprise), default)).First();
-            Require(fallback.Details is { IPv4: "192.0.2.21", Bssid.Length: 0 }, "Unavailable adapter details preserve only verified timeline IP data");
             Require(dialogs.EditCalls == 1 && fixture.ConnectCalls == 3, "A saved profile reconnects without account input");
             fixture.Fail = true;
             await vm.ConnectCommand.ExecuteAsync(vm.Cards.Single(card => card.Profile?.Name == fixture.Cert.Name));
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Require(vm.Checkpoints[2].Status == "Failed" && vm.Addresses == "—", "An EAP failure clears old IP and shows its actual checkpoint");
-            await vm.ShowInfoCommand.ExecuteAsync(vm.Cards.Single(c => c.Profile == fixture.Cert));
-            var info = vm.Info!;
-            Require(info is { Attempts.Count: 2, Selected.Outcome: "802.1X failed", Baseline.Outcome: "Connected + IP" } &&
-                info.Differences.Any(d => d is { Changed: true, Name: "IPv4 address", Selected: "—", Reference: "192.0.2.21" }),
-                "Failed attempt defaults to previous success and highlights missing IP without duplicating the Windows event");
-            tabs.SelectedIndex = 2;
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            Require(info.Differences.Any(row => row.Name == "802.1X / EAP" && row.Changed) &&
-                info.Selected!.Attempt.Checkpoints.Last().ObservedDuration == TimeSpan.FromMilliseconds(1950),
-                "802.1X comparison measures between the observed start and failure events");
-            panel.BringIntoView(new Rect(0, 0, 1, 610));
-            await Capture100(window, output, "WiFi-info-compare", 1130, 765);
-            var selectors = Descendants<ComboBox>(panel).Where(b => b.IsVisible).ToArray();
-            Require(selectors.Length == 2 && selectors[1].SelectedItem == info.Baseline, "Compare displays a preselected historical reference");
-            selectors[0].SetCurrentValue(ComboBox.SelectedIndexProperty, 1);
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            Require(info.Selected == info.Attempts.Last() && info.Baseline == info.Attempts.First() &&
-                selectors[1].SelectedItem == info.Baseline && info.Steps.Count == 6, "Switching historical attempt refreshes both sides");
-            await Capture100(window, output, "WiFi-info-narrow", 760, 530);
-            vm.CloseInfoCommand.Execute(null);
             foreach (string theme in new[] { "Light", "Dark" })
             {
                 provider.GetRequiredService<ThemeService>().Apply(theme);
@@ -155,39 +107,9 @@ internal static partial class Program
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 await Capture100(window, output, "WiFi-timeline-" + theme, 760, 530);
             }
-            fixture.Emit(fixture.Enterprise, 0);
-            var key = WifiNetworkKey.For(fixture.Adapter.Id, fixture.Enterprise);
-            for (int n = 0; n < 100 && (await history.ReadAsync(key, default)).Count < 3; n++) await Task.Delay(50);
-            fixture.Emit(fixture.Enterprise, 0x1234);
-            for (int n = 0; n < 100 && (await history.ReadAsync(key, default)).Count < 4; n++) await Task.Delay(50);
-            await vm.ShowInfoCommand.ExecuteAsync(vm.Cards.Single(c => c.Profile == fixture.Enterprise));
-            tabs.SelectedIndex = 2;
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            var reference = Descendants<ComboBox>(panel).Single(b => b.IsVisible && b.Items.Count == 3);
-            reference.SetCurrentValue(ComboBox.SelectedIndexProperty, 2);
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            Require(vm.Info!.Baseline == vm.Info.Attempts.Last() && vm.Info.Baseline.Attempt.Source == "NetStucked",
-                "Reference selector compares a Windows event with an older app connection");
-            vm.CloseInfoCommand.Execute(null);
             await main.PrepareForUpdateAsync();
-            Require(fixture.Receive is not null, "Passive history remains available if update handoff is cancelled");
-            await history.StopAsync();
-            var persisted = await new WifiHistoryStore(new UserSettingsStore(Path.Combine(output, "isolated"))).ReadAsync(key, default);
-            Require(fixture.Receive is null && persisted.Count == 4 &&
-                persisted[0] is { Source: "Windows", Outcome: WifiOutcome.Failed, Details: null } &&
-                persisted[1] is { Source: "Windows", Outcome: WifiOutcome.Connected, Details.IPv4: "192.0.2.21", Checkpoints.Length: 0 },
-                "Passive completions survive reload, disconnect the listener and never invent an app trace");
-            fixture.WaitForStop = true;
-            var observing = vm.ConnectCommand.ExecuteAsync(vm.Cards.Single(c => c.Profile == fixture.Cert));
-            await Until(() => vm.Checkpoints.Any(c => c.State == WifiCheckpointState.Running));
-            vm.StopObservationCommand.Execute(null);
-            await observing;
-            var stopped = (await history.ReadAsync(WifiNetworkKey.For(fixture.Adapter.Id, fixture.Cert), default)).First();
-            Require(stopped is { Outcome: WifiOutcome.Stopped, Details: null } && stopped.Checkpoints.Last().State == WifiCheckpointState.Unknown,
-                "Stopping an observation saves the partial trace without a false failure");
             var settings = Directory.EnumerateFiles(Path.Combine(output, "isolated"), "*.json").Select(File.ReadAllText);
-            Require(!settings.Any(json => json.Contains(WifiDialogFixture.Password, StringComparison.Ordinal) ||
-                json.Contains("fixture@example.test", StringComparison.Ordinal)), "Account and password stay out of settings and Wi-Fi history");
+            Require(!settings.Any(json => json.Contains(WifiDialogFixture.Password, StringComparison.Ordinal)), "Fixture password stays out of the application settings");
         }
         finally
         {
@@ -230,9 +152,7 @@ internal static partial class Program
         Require(dialogs.EditCalls == 1 && fixture.ConnectCalls == 1, "Stale hidden cards cannot invoke an account change");
 
         string path = Path.Combine(output, "isolated");
-        var reloaded = new UserSettingsStore(path);
-        await using var history = new WifiHistory(fixture, new(reloaded));
-        var restored = new WifiProfilesViewModel(fixture, fixture, vault, dialogs, reloaded, history);
+        var restored = new WifiProfilesViewModel(fixture, fixture, vault, dialogs, new UserSettingsStore(path));
         await restored.RefreshCommand.ExecuteAsync(null);
         Require(restored.Cards.Single().Profile == fixture.Cert, "A fresh view model loads the same selection from disk");
         restored.SelectedAdapter = fixture.SecondAdapter;
@@ -261,7 +181,7 @@ internal static partial class Program
 
         // A file cannot be a settings directory. Exercise persistence failure without touching user data.
         var blocked = new UserSettingsStore(Path.Combine(path, "settings.json"));
-        var unableToSave = new WifiProfilesViewModel(fixture, fixture, vault, dialogs, blocked, history);
+        var unableToSave = new WifiProfilesViewModel(fixture, fixture, vault, dialogs, blocked);
         await unableToSave.RefreshCommand.ExecuteAsync(null);
         unableToSave.ChooseProfilesCommand.Execute(null);
         unableToSave.ProfileChoices.First().IsSelected = true;
@@ -318,34 +238,8 @@ internal static partial class Program
         public void Close() { }
     }
 
-    private sealed class WifiProfileFixture : IWifiService, IWifiConnectionDiagnostics, IWifiInfoSource
+    private sealed class WifiProfileFixture : IWifiService, IWifiConnectionDiagnostics
     {
-        public volatile Action<WifiLinkEvent>? Receive;
-        private sealed class Registration(WifiProfileFixture fixture) : IDisposable
-        {
-            public void Dispose() => fixture.Receive = null;
-        }
-        public IDisposable Subscribe(Action<WifiLinkEvent> receive)
-        {
-            Receive = receive;
-            return new Registration(this);
-        }
-        public void Emit(WifiProfile profile, uint reason)
-        {
-            _connected = reason == 0 ? profile.Name : null;
-            Receive?.Invoke(new(Adapter.Id, profile.Name, profile.SsidHex, DateTimeOffset.Now, reason, false));
-        }
-        public Task<WifiLinkInfo?> GetDetailsAsync(WifiNetworkKey key, CancellationToken token) =>
-            Task.FromResult<WifiLinkInfo?>(HideDetails || key.Adapter != Adapter.Id || key.Profile != _connected ? null : new()
-            {
-                Host = "LAB-CLIENT", Adapter = "Fixture Wi-Fi adapter", Interface = "Wi-Fi · ifIndex 7",
-                ClientMac = "02:00:00:01:02:03", Bssid = "02:00:00:AA:BB:CC", Signal = 87,
-                Radio = "802.11ax", BandChannel = "5 GHz · Ch 36", Rates = "866 / 780 Mbps",
-                IPv4 = "192.0.2.21", Mask = "255.255.255.0 (/24)", Gateway = "192.0.2.1",
-                IPv6 = "2001:db8::21/64", LinkLocal = "fe80::21%7/64", DhcpEnabled = true, AddressSource = "DHCP",
-                DhcpServer = "192.0.2.2", Obtained = DateTimeOffset.Now, Expires = DateTimeOffset.Now.AddHours(8),
-                Dns = "192.0.2.53, 192.0.2.54", Suffix = "lab.example.test", HasUsableAddress = true
-            });
         public WifiAdapter Adapter { get; } = new(Guid.NewGuid(), "Fixture Wi-Fi adapter", "Disconnected");
         public WifiAdapter SecondAdapter { get; } = new(Guid.NewGuid(), "Second Wi-Fi adapter", "Disconnected");
         public WifiProfile Enterprise { get; } = new("Fixture profile", "LAB-STAFF", "4C41422D5354414646", "WPA2-Enterprise", "PEAP / MSCHAPv2", false, false, 1, "")
@@ -353,8 +247,6 @@ internal static partial class Program
         public WifiProfile Cert { get; } = new("Fixture certificate", "LAB-CERT", "4C41422D43455254", "WPA2-Enterprise", "EAP-TLS (certificate)", false, true, 2, "");
         private string? _connected;
         public bool Fail { get; set; }
-        public bool WaitForStop { get; set; }
-        public bool HideDetails { get; set; }
         public bool OmitCert { get; set; }
         public int ConnectCalls { get; private set; }
         public int CredentialsAccepted { get; private set; }
@@ -378,21 +270,13 @@ internal static partial class Program
         {
             ConnectCalls++;
             await Task.Yield();
-            if (WaitForStop)
-            {
-                progress.Report(new(WifiStage.Request, WifiCheckpointState.Running, TimeSpan.Zero, "Waiting"));
-                await Task.Delay(TimeSpan.FromSeconds(10), token);
-            }
             foreach (var stage in Enum.GetValues<WifiStage>())
             {
                 if (Fail && stage > WifiStage.Authentication) break;
                 bool failed = Fail && stage == WifiStage.Authentication;
-                if (stage == WifiStage.Authentication)
-                    progress.Report(new(stage, WifiCheckpointState.Running, TimeSpan.FromMilliseconds(450), "Fixture EAP started"));
-                progress.Report(new(stage, failed ? WifiCheckpointState.Failed : WifiCheckpointState.Passed,
-                    TimeSpan.FromMilliseconds(failed ? 2400 : 70 + (int)stage * 330), "Fixture checkpoint"));
+                progress.Report(new(stage, failed ? WifiCheckpointState.Failed : WifiCheckpointState.Passed, TimeSpan.Zero, "Fixture checkpoint"));
             }
-            Emit(profile, Fail ? 0x1234u : 0);
+            _connected = Fail ? null : profile.Name;
             return new(!Fail, Fail ? AdapterIpConfiguration.Empty : Ip, Fail ? "Fixture EAP failure" : "Fixture connection successful");
         }
         public Task ConnectAsync(Guid adapter, string profile, CancellationToken token) => throw new NotSupportedException();
