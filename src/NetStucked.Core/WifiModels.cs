@@ -15,6 +15,8 @@ public sealed record WifiProfile(string Name, string Ssid, string SsidHex, strin
     public bool PerUser { get; init; } = true;
     public string Cipher { get; init; } = "";
     public bool SupportsUserPassword { get; init; }
+    public bool Personal => Eap == "—" && Security is "WPA2-Personal" or "WPA3-Personal";
+    public bool CanEdit => CanSaveAccount || Personal && !PolicyManaged;
     public bool CanSaveAccount => SupportsUserPassword && !PolicyManaged;
 
     public bool MatchesConfiguration(WifiProfile other) =>
@@ -92,6 +94,8 @@ public interface IWifiService
     Task DisconnectAsync(Guid adapter, CancellationToken token);
     Task SaveProfileAsync(Guid adapter, string xml, bool overwrite, CancellationToken token);
     Task DeleteProfileAsync(Guid adapter, string profile, CancellationToken token);
+    Task ChangePersonalKeyAsync(Guid adapter, WifiProfile profile, string password, CancellationToken token) =>
+        throw new NotSupportedException();
     Task SetEnterpriseCredentialsAsync(Guid adapter, WifiProfile profile, EnterpriseCredentials credentials, CancellationToken token);
 }
 public interface IWifiCredentialVault

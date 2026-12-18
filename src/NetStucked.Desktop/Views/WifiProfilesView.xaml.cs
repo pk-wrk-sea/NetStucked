@@ -27,7 +27,7 @@ public partial class WifiProfilesView : UserControl
     }
 
     private void Profiles_SizeChanged(object sender, SizeChangedEventArgs args) =>
-        Columns = Math.Clamp((int)(args.NewSize.Width / 251), 1, 3);
+        Columns = Math.Clamp((int)(args.NewSize.Width / 219), 1, 4);
 
     private void TrackViewModel(WifiProfilesViewModel? viewModel)
     {
@@ -38,6 +38,13 @@ public partial class WifiProfilesView : UserControl
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs args)
     {
+        if (args.PropertyName == nameof(WifiProfilesViewModel.Info))
+            _ = Dispatcher.InvokeAsync(() =>
+            {
+                if (!IsVisible || _viewModel?.Info?.Preview == true) return;
+                if (_viewModel?.Info is null) Profiles.BringIntoView(new Rect(0, 0, 1, 28));
+                else InfoPanel.BringIntoView(new Rect(0, 0, 1, Math.Min(InfoPanel.ActualHeight, ((ScrollViewer)Content).ViewportHeight)));
+            }, DispatcherPriority.Loaded);
         if (args.PropertyName == nameof(WifiProfilesViewModel.HasAttempt) && _viewModel?.HasAttempt == true)
             _ = Dispatcher.InvokeAsync(() => { if (IsVisible) Timeline.BringIntoView(); }, DispatcherPriority.Loaded);
     }

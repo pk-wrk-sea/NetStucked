@@ -1,5 +1,7 @@
 # NetStucked engineering rules
 
+- On 2026-12-18 the user approved [Wi-Fi quick connect and measurements](docs/WIFI_1.2.1.md) and chose publication of 1.2.1 as Latest with Multi-Point Capture retained. Preserve prior releases and user data. Use isolated fixtures and exact package and public updater verification. Never execute Setup here.
+
 - The 2026-12-17 follow-up approves [Wi-Fi Info and Compare](docs/WIFI_INFO_HISTORY.md) and explicitly requests publication of 1.1.2. Preserve previous release assets and installation identity. Verify the exact Portable, helper, Installer and public updater using isolated data. Do not run Setup or change the working Wi-Fi connection.
 
 - The 2026-12-17 follow-up authorizes publication of the completed [profile visibility](docs/WIFI_PROFILE_VISIBILITY.md) and [two-field sign-in](docs/WIFI_ACCOUNT_DETECTION.md) work as the next patch, 1.1.1. Preserve prior tags, assets and installed user data. Use the exact Portable and Installer workflow, isolated fixtures and public updater verification. No Setup execution or working-network changes.

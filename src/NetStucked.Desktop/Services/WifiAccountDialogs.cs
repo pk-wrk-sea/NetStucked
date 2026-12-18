@@ -9,7 +9,8 @@ namespace NetStucked.Desktop.Services;
 
 public interface IWifiAccountDialogs
 {
-    EnterpriseCredentials? Edit(WifiProfile profile, bool connect);
+    EnterpriseCredentials? Edit(WifiProfile profile, bool canReveal);
+    bool RevealRequested { get; }
     void Reveal(WifiProfile profile, EnterpriseCredentials credentials);
     void Close();
 }
@@ -17,24 +18,35 @@ public interface IWifiAccountDialogs
 public sealed class WifiAccountDialogs : IWifiAccountDialogs
 {
     private Window? _active;
+    public bool RevealRequested { get; private set; }
 
-    public EnterpriseCredentials? Edit(WifiProfile profile, bool connect)
+    public EnterpriseCredentials? Edit(WifiProfile profile, bool canReveal)
     {
-        var window = Create("Wi-Fi account");
+        RevealRequested = false;
+        var window = Create("Change User/Pass");
         var content = (StackPanel)window.Content;
-        content.Children.Add(new TextBlock { Text = profile.Ssid, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+        content.Children.Add(new TextBlock { Text = profile.Ssid + " · " + profile.Name + " · " + profile.Security, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
         var account = new TextBox { MaxLength = 513 };
         Watermark.SetText(account, @"user, user@domain or DOMAIN\user");
-        var password = new PasswordBox { MaxLength = 256 };
-        AddField(content, "Username", account);
+        var password = new PasswordBox { MaxLength = profile.Personal ? 64 : 256 };
+        if (!profile.Personal) AddField(content, "Username", account);
         AddField(content, "Password", password);
         content.Children.Add(new TextBlock
         {
-            Text = "Windows applies the profile’s security settings automatically. Saving also stores a copy in Windows Credential Manager for Show password.",
+            Text = profile.Personal
+                ? "Enter a new 8–63 character ASCII passphrase." + (profile.Security == "WPA2-Personal" ? " A 64-digit hex key is also accepted." : "") +
+                    (profile.PerUser ? " Windows stores it for this profile." : " This changes the Windows profile for all users.")
+                : "Windows applies this profile’s security settings. A protected copy is saved in Windows Credential Manager for password viewing.",
             TextWrapping = TextWrapping.Wrap, Margin = new(0, 10, 0, 0)
         });
         var row = Actions(content);
-        var save = new Button { Content = connect ? "Save & connect" : "Save account", IsDefault = true, IsEnabled = false };
+        if (canReveal)
+        {
+            var reveal = new Button { Content = "View saved account", Margin = new(0, 0, 6, 0) };
+            reveal.Click += (_, _) => { RevealRequested = true; window.DialogResult = false; };
+            row.Children.Add(reveal);
+        }
+        var save = new Button { Content = "Save", IsDefault = true, IsEnabled = false };
         save.SetResourceReference(FrameworkElement.StyleProperty, "PrimaryButton");
         row.Children.Add(save);
         row.Children.Add(new Button { Content = "Cancel", IsCancel = true, Margin = new(6, 0, 0, 0) });
@@ -43,18 +55,22 @@ public sealed class WifiAccountDialogs : IWifiAccountDialogs
         EnterpriseCredentials? submitted = null;
         save.Click += (_, _) =>
         {
-            if (!EnterpriseCredentials.TrySplitAccount(account.Text, out var username, out var domain)) return;
+            string username = "", domain = "";
+            if (!profile.Personal && !EnterpriseCredentials.TrySplitAccount(account.Text, out username, out domain)) return;
             submitted = new(username, password.Password, domain, true);
             window.DialogResult = true;
         };
-        window.Loaded += (_, _) => account.Focus();
+        window.Loaded += (_, _) => (profile.Personal ? (Control)password : account).Focus();
         try { return Show(window) == true ? submitted : null; }
         finally { password.Clear(); account.Clear(); }
 
         void UpdateSave()
         {
             using var secret = password.SecurePassword;
-            save.IsEnabled = EnterpriseCredentials.TrySplitAccount(account.Text, out _, out _) && secret.Length > 0;
+            save.IsEnabled = profile.Personal
+                ? secret.Length is >= 8 and <= 63 && password.Password.All(c => c is >= ' ' and <= '~') ||
+                  profile.Security == "WPA2-Personal" && secret.Length == 64 && password.Password.All(Uri.IsHexDigit)
+                : EnterpriseCredentials.TrySplitAccount(account.Text, out _, out _) && secret.Length > 0;
         }
     }
 

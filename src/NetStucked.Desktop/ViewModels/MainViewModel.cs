@@ -15,6 +15,7 @@ public partial class MainViewModel : ObservableObject
     public SubnetCalculatorViewModel Subnet { get; }
     public MacCheckerViewModel Mac { get; }
     private readonly Lazy<WifiProfilesViewModel> _wifi;
+    private readonly Infrastructure.WifiHistory _wifiHistory;
     // Dormant legacy accessors support offline recovery/old regression fixtures only.
     // No production navigation, startup or timer dereferences these lazy workflows.
     private readonly Lazy<UrlCheckerViewModel> _url;
@@ -95,11 +96,12 @@ public partial class MainViewModel : ObservableObject
     public CaptureViewModel Capture { get; } = new();
     public OperationsDashboardViewModel Operations { get; }
     public string Version => Updates.CurrentVersion;
-    public MainViewModel(LivePingViewModel ping, TracerouteWorkspaceViewModel trace, PortTestViewModel port, UpdatesViewModel updates, AppearanceViewModel appearance, DnsResolverViewModel dns, SubnetCalculatorViewModel subnet, MacCheckerViewModel mac, Lazy<UrlCheckerViewModel> url, Lazy<MonitoringViewModel> monitoring, Lazy<ConfigCollectorViewModel> collector, Lazy<Services.EngineeringContext> engineering, Lazy<DashboardViewModel> dashboard, Lazy<InventoryViewModel> inventory, Lazy<TopologyViewModel> topology, Lazy<AdvisoryPlannerViewModel> planner, Lazy<IpsCoverageViewModel> coverage, Lazy<WifiProfilesViewModel> wifi)
+    public MainViewModel(LivePingViewModel ping, TracerouteWorkspaceViewModel trace, PortTestViewModel port, UpdatesViewModel updates, AppearanceViewModel appearance, DnsResolverViewModel dns, SubnetCalculatorViewModel subnet, MacCheckerViewModel mac, Lazy<UrlCheckerViewModel> url, Lazy<MonitoringViewModel> monitoring, Lazy<ConfigCollectorViewModel> collector, Lazy<Services.EngineeringContext> engineering, Lazy<DashboardViewModel> dashboard, Lazy<InventoryViewModel> inventory, Lazy<TopologyViewModel> topology, Lazy<AdvisoryPlannerViewModel> planner, Lazy<IpsCoverageViewModel> coverage, Lazy<WifiProfilesViewModel> wifi, Infrastructure.WifiHistory wifiHistory)
     {
         Ping = ping; TraceWorkspace = trace; Port = port; Updates = updates; Appearance = appearance; _currentPage = ping; _sidebarExpanded = ping.Store.Preferences.SidebarExpanded;
         Dns = dns; Subnet = subnet; Mac = mac; _url = url; _monitoring = monitoring; _collector = collector;
         _wifi = wifi;
+        _wifiHistory = wifiHistory;
         _engineering = engineering; _dashboard = dashboard; _inventory = inventory; _topology = topology; _planner = planner; _coverage = coverage;
         Operations = new(this);
         Updates.StopDiagnosticsAsync = PrepareForUpdateAsync;
@@ -138,7 +140,7 @@ public partial class MainViewModel : ObservableObject
         if (page == "Wi-Fi Diagnostics") { PageSubtitle = "Windows Wi-Fi profiles and connection checkpoints"; _wifi.Value.Activate(); }
         if (page == "CVE Checker | IPS") PageSubtitle = "Import VA reports and compare IPS signature coverage from Palo Alto and Check Point sources";
     }
-    public async Task ShutdownAsync() { _activity.Stop(); await Task.WhenAll(Ping.DisposeAsync().AsTask(), TraceWorkspace.DisposeAsync().AsTask(), Port.DisposeAsync().AsTask(), Updates.DisposeAsync().AsTask(), Dns.DisposeAsync().AsTask(), Mac.DisposeAsync().AsTask(), StopWifiAsync(), StopLegacyAsync()); await Ping.Store.SaveAsync(); }
+    public async Task ShutdownAsync() { _activity.Stop(); await Task.WhenAll(Ping.DisposeAsync().AsTask(), TraceWorkspace.DisposeAsync().AsTask(), Port.DisposeAsync().AsTask(), Updates.DisposeAsync().AsTask(), Dns.DisposeAsync().AsTask(), Mac.DisposeAsync().AsTask(), StopWifiAsync(), _wifiHistory.StopAsync(), StopLegacyAsync()); await Ping.Store.SaveAsync(); }
     private Task StopWifiAsync() => _wifi.IsValueCreated ? _wifi.Value.StopAsync() : Task.CompletedTask;
     private async Task StopLegacyAsync()
     {
