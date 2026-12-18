@@ -4,6 +4,8 @@ using System.Net;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using System.Windows.Documents;
+using System.Windows.Input;
 using Microsoft.Extensions.DependencyInjection;
 using NetStucked.Core;
 using NetStucked.Desktop;
@@ -97,8 +99,8 @@ internal static partial class Program
             await Until(() => vm.ConnectCommand.ExecutionTask is not null);
             await vm.ConnectCommand.ExecutionTask!;
             Require(vm.Info?.Selected?.Attempt.Measurements?.Status == "Internet connected" &&
-                vm.Info.Table.Count == 9 && vm.Info.TableText.Contains("5/5") && vm.Info.TimelineText.Contains("802.1X") &&
-                !vm.Info.TableText.Contains(WifiDialogFixture.Password), "Selected snapshot contains copyable IP and ping data");
+                vm.Info.Table.Count == 9 && vm.Info.Table.Any(row => row.Extra.Contains("5/5")) &&
+                vm.Info.Steps.Any(row => row.Title.Contains("802.1X")), "Selected snapshot contains IP and ping data");
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Require(fixture.CredentialsAccepted == 1 && fixture.ConnectCalls == 1 && vault.Contains(fixture.Adapter.Id, fixture.Enterprise.Name), "Save writes the Windows account and a protected per-profile copy before connect");
             Require(vm.Checkpoints.Count == 6 && vm.Checkpoints.All(row => row.Status == "Passed") && vm.Addresses == "192.0.2.21", "All checkpoints and assigned IP reach the Desktop from the connection service");
@@ -117,11 +119,38 @@ internal static partial class Program
             var tabs = Descendants<TabControl>(panel).Single();
             panel.BringIntoView();
             await Capture100(window, output, "WiFi-info-IP", 1130, 765);
+            Require(Descendants<TextBox>(panel).Any(box => box.IsVisible && box.Text == "802.1X / EAP" && box.IsReadOnly),
+                "Checkpoint text supports selection");
+            var network = Descendants<WifiTextTable>(panel).Single(t => t.IsVisible);
+            Require(!Descendants<Button>(panel).Any(b => b.Content is string label && label.StartsWith("Copy")),
+                "Network info has no copy buttons");
+            var rows = ((Table)network.Document.Blocks.FirstBlock!).RowGroups[0].Rows;
+            var ip = (Run)((Paragraph)rows[3].Cells[1].Blocks.FirstBlock!).Inlines.FirstInline!;
+            TextPointer AtCharacter(int offset)
+            {
+                var bounds = ip.ContentStart.GetPositionAtOffset(offset)!.GetCharacterRect(LogicalDirection.Forward);
+                return network.GetPositionFromPoint(new Point(bounds.Left, bounds.Top + bounds.Height / 2), true)!;
+            }
+            network.Selection.Select(AtCharacter(0), AtCharacter(5));
+            Require(ReadCopy(network) == "192.0", "Select and copy partial IP text");
+            network.Selection.Select(rows[3].Cells[0].ContentStart, rows[5].Cells[1].ContentEnd);
+            var multi = ReadCopy(network);
+            Require(multi.Contains("IPv4 Address") && multi.Contains("192.0.2.1") && multi.Contains("Avg") && multi.Contains("5/5"),
+                "Select across network rows including latency");
+            network.SelectAll();
+            var all = ReadCopy(network);
+            Require(all.Contains("Internet connected") && all.Contains("1.1.1.1") && !all.Contains(WifiDialogFixture.Password),
+                "Copy includes Internet status and excludes credentials");
+            network.Selection.Select(ip.ContentStart, ip.ContentStart);
             provider.GetRequiredService<ThemeService>().Apply("Dark");
             tabs.SelectedIndex = 1;
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             panel.BringIntoView();
             await Capture100(window, output, "WiFi-info-adapter", 1130, 765);
+            Require(Descendants<WifiTextTable>(panel).Count(t => t.IsVisible && t.IsReadOnly) == 2, "Adapter tables support selection");
+            tabs.SelectedIndex = 3;
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            Require(Descendants<WifiTextTable>(panel).Count(t => t.IsVisible && t.IsReadOnly) == 2, "IP and DHCP support selection");
             provider.GetRequiredService<ThemeService>().Apply("Light");
             vm.CloseInfoCommand.Execute(null);
             await CheckProfileSelectionAsync(window, vm, fixture, vault, dialogs, output);
@@ -151,12 +180,18 @@ internal static partial class Program
                 "802.1X comparison measures between the observed start and failure events");
             panel.BringIntoView(new Rect(0, 0, 1, 610));
             await Capture100(window, output, "WiFi-info-compare", 1130, 765);
+            var comparison = Descendants<WifiTextTable>(panel).Single(t => t.IsVisible);
+            comparison.SelectAll();
+            Require(ReadCopy(comparison).Contains("Gateway ping") &&
+                !Descendants<Button>(panel).Any(b => b.Content is string label && label.StartsWith("Copy")),
+                "Comparison supports selection without copy buttons");
             var selectors = Descendants<ComboBox>(panel).Where(b => b.IsVisible).ToArray();
             Require(selectors.Length == 2 && selectors[1].SelectedItem == info.Baseline, "Compare displays a preselected historical reference");
             selectors[0].SetCurrentValue(ComboBox.SelectedIndexProperty, 1);
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             Require(info.Selected == info.Attempts.Last() && info.Baseline == info.Attempts.First() &&
                 selectors[1].SelectedItem == info.Baseline && info.Steps.Count == 6, "Switching historical attempt refreshes both sides");
+            Require(comparison.Selection.IsEmpty, "Changing snapshots clears previous selection");
             await Capture100(window, output, "WiFi-info-narrow", 760, 530);
             vm.CloseInfoCommand.Execute(null);
             foreach (string theme in new[] { "Light", "Dark" })
@@ -298,6 +333,26 @@ internal static partial class Program
         Require(unableToSave.IsChoosingProfiles && unableToSave.SelectionError.Length > 0 && !unableToSave.IsFiltered &&
             unableToSave.Cards.Count == 3 && blocked.Preferences.VisibleWifiProfiles.Count == 0,
             "A failed save preserves the previous view and rolls back preferences");
+    }
+
+    // Exercise WPF's native Copy path but cancel the write before it touches the system clipboard.
+    private static string ReadCopy(WifiTextTable table)
+    {
+        string? value = null;
+        void Inspect(object sender, DataObjectCopyingEventArgs args)
+        {
+            args.CancelCommand();
+            value = args.DataObject.GetData(DataFormats.UnicodeText) as string;
+        }
+        DataObject.AddCopyingHandler(table, Inspect);
+        try
+        {
+            Require(table.IsReadOnly && table.Cursor == Cursors.IBeam &&
+                ApplicationCommands.Copy.CanExecute(null, table), "Selected table text enables native copy");
+            ApplicationCommands.Copy.Execute(null, table);
+            return value ?? throw new InvalidOperationException("Missing selected text");
+        }
+        finally { DataObject.RemoveCopyingHandler(table, Inspect); }
     }
 
     private static void CheckAccountDialog(WifiProfile profile, string output)

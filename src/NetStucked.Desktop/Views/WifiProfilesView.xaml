@@ -4,6 +4,11 @@
              xmlns:views="clr-namespace:NetStucked.Desktop.Views"
              xmlns:core="clr-namespace:NetStucked.Core;assembly=NetStucked.Core">
   <UserControl.Resources>
+    <Style x:Key="WifiTimelineText" TargetType="TextBox" BasedOn="{StaticResource TableText}">
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/>
+      <Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}"/>
+    </Style>
     <Style x:Key="WifiMuted" TargetType="TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
       <Setter Property="TextWrapping" Value="Wrap"/>
@@ -163,23 +168,23 @@
         <StackPanel>
           <TextBlock Text="Connection Timeline" FontSize="{DynamicResource TextSize16}" FontWeight="SemiBold"/>
           <TextBlock Text="{Binding AttemptTitle}" TextWrapping="Wrap" Margin="0,3,0,0"/>
-          <TextBlock Text="{Binding AttemptResult}" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Margin="0,2,0,4"/>
+          <TextBox Style="{StaticResource WifiTimelineText}" Text="{Binding AttemptResult, Mode=OneWay}" AutomationProperties.LiveSetting="Polite" Margin="0,2,0,4"/>
           <ItemsControl ItemsSource="{Binding Checkpoints}" Visibility="{Binding HasAttempt, Converter={StaticResource BoolVisibility}}">
             <ItemsControl.ItemTemplate><DataTemplate>
               <Border BorderBrush="{DynamicResource GridLineBrush}" BorderThickness="0,1,0,0" Padding="0,5,0,5">
                 <StackPanel>
                   <WrapPanel>
-                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,8,0"/>
-                    <TextBlock Text="{Binding Status}" Margin="0,0,8,0">
-                      <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+                    <TextBox Style="{StaticResource WifiTimelineText}" Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold" Margin="0,0,8,0"/>
+                    <TextBox Text="{Binding Status, Mode=OneWay}" Margin="0,0,8,0">
+                      <TextBox.Style><Style TargetType="TextBox" BasedOn="{StaticResource WifiTimelineText}"><Style.Triggers>
                         <DataTrigger Binding="{Binding State}" Value="{x:Static core:WifiCheckpointState.Passed}"><Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/></DataTrigger>
                         <DataTrigger Binding="{Binding State}" Value="{x:Static core:WifiCheckpointState.Failed}"><Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/></DataTrigger>
                         <DataTrigger Binding="{Binding State}" Value="{x:Static core:WifiCheckpointState.Running}"><Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/></DataTrigger>
-                      </Style.Triggers></Style></TextBlock.Style>
-                    </TextBlock>
-                    <TextBlock Text="{Binding Elapsed}" Style="{StaticResource WifiMuted}"/>
+                      </Style.Triggers></Style></TextBox.Style>
+                    </TextBox>
+                    <TextBox Style="{StaticResource WifiTimelineText}" Text="{Binding Elapsed, Mode=OneWay}" Foreground="{DynamicResource MutedBrush}"/>
                   </WrapPanel>
-                  <TextBlock Text="{Binding Evidence}" Style="{StaticResource WifiMuted}"/>
+                  <TextBox Style="{StaticResource WifiTimelineText}" Text="{Binding Evidence, Mode=OneWay}" Foreground="{DynamicResource MutedBrush}"/>
                 </StackPanel>
               </Border>
             </DataTemplate></ItemsControl.ItemTemplate>
@@ -188,11 +193,11 @@
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
             <TextBlock Text="IP addresses" Margin="0,0,8,3"/>
-            <TextBlock Grid.Column="1" Text="{Binding Addresses}" TextWrapping="Wrap"/>
+            <TextBox Style="{StaticResource WifiTimelineText}" Text="{Binding Addresses, Mode=OneWay}" Grid.Row="0" Grid.Column="1"/>
             <TextBlock Grid.Row="1" Text="Gateway" Margin="0,0,8,3"/>
-            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Gateways}" TextWrapping="Wrap"/>
+            <TextBox Style="{StaticResource WifiTimelineText}" Text="{Binding Gateways, Mode=OneWay}" Grid.Row="1" Grid.Column="1"/>
             <TextBlock Grid.Row="2" Text="DNS" Margin="0,0,8,0"/>
-            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding DnsServers}" TextWrapping="Wrap"/>
+            <TextBox Style="{StaticResource WifiTimelineText}" Text="{Binding DnsServers, Mode=OneWay}" Grid.Row="2" Grid.Column="1"/>
           </Grid>
           <Button Content="Back to profiles" HorizontalAlignment="Left" Click="BackToProfiles_Click" Margin="0,7,0,0"
                   Visibility="{Binding HasAttempt, Converter={StaticResource BoolVisibility}}"/>

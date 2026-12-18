@@ -13,15 +13,6 @@
       <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
       <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
-    <DataTemplate x:Key="DetailRow">
-      <Border Padding="0,5" BorderBrush="{DynamicResource GridLineBrush}" BorderThickness="0,1,0,0">
-        <Grid>
-          <Grid.ColumnDefinitions><ColumnDefinition Width="40*"/><ColumnDefinition Width="60*"/></Grid.ColumnDefinitions>
-          <TextBlock Text="{Binding Name}" Style="{StaticResource Subtle}" Margin="0,0,6,0"/>
-          <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" FontWeight="SemiBold"/>
-        </Grid>
-      </Border>
-    </DataTemplate>
   </UserControl.Resources>
   <Border Style="{StaticResource Card}">
     <StackPanel>
@@ -47,8 +38,8 @@
           <TextBlock Text="Attempt" VerticalAlignment="Center" Margin="0,0,10,0"/>
           <ComboBox ItemsSource="{Binding Attempts}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Connection attempt"/>
         </DockPanel>
-        <TextBlock Text="{Binding Capture}" Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold" TextWrapping="Wrap"/>
-        <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" Margin="0,3,0,5"/>
+        <TextBox Style="{DynamicResource WifiTimelineText}" Text="{Binding Capture, Mode=OneWay}" Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold"/>
+        <TextBox Style="{DynamicResource WifiTimelineText}" Text="{Binding Summary, Mode=OneWay}" Margin="0,3,0,5"/>
         <ItemsControl ItemsSource="{Binding Steps}">
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="{Binding StepColumns, RelativeSource={RelativeSource AncestorType=views:WifiInfoView}}"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate><DataTemplate>
@@ -62,8 +53,14 @@
                 </Style.Triggers>
               </Style></Border.Style>
               <StackPanel>
-                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                <TextBlock Style="{StaticResource Subtle}"><Run Text="{Binding Status, Mode=OneWay}"/> · <Run Text="{Binding Elapsed, Mode=OneWay}"/></TextBlock>
+                <TextBox Style="{DynamicResource WifiTimelineText}" Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold"/>
+                <TextBox Style="{DynamicResource WifiTimelineText}" Foreground="{DynamicResource MutedBrush}">
+                  <TextBox.Text>
+                    <MultiBinding Mode="OneWay" StringFormat="{}{0} · {1}">
+                      <Binding Path="Status"/><Binding Path="Elapsed"/>
+                    </MultiBinding>
+                  </TextBox.Text>
+                </TextBox>
               </StackPanel>
             </Border>
           </DataTemplate></ItemsControl.ItemTemplate>
@@ -71,45 +68,12 @@
         <TabControl x:Name="Details" Style="{StaticResource ResultTabs}" Margin="0,6,0,0">
           <TabItem Header="Network info">
             <StackPanel Margin="10,6" TextElement.Foreground="{DynamicResource TextBrush}">
-              <WrapPanel Margin="0,0,0,5">
-                <Button Content="Copy all" Command="{Binding CopyCommand}" CommandParameter="all" Margin="0,0,6,0"/>
-                <Button Content="Copy table" Command="{Binding CopyCommand}" CommandParameter="table" Margin="0,0,6,0"/>
-                <Button Content="Copy timeline" Command="{Binding CopyCommand}" CommandParameter="timeline" Margin="0,0,8,0"
-                        IsEnabled="{Binding Steps.Count}"/>
-                <TextBlock Text="{Binding CopyStatus}" Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Center"/>
-              </WrapPanel>
               <Grid Background="{DynamicResource TableHeaderBrush}">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="28*"/><ColumnDefinition Width="72*"/></Grid.ColumnDefinitions>
                 <TextBlock Text="Field" Margin="7,4" FontWeight="SemiBold"/>
                 <TextBlock Grid.Column="1" Text="Value" Margin="7,4" FontWeight="SemiBold"/>
               </Grid>
-              <ItemsControl ItemsSource="{Binding Table}">
-                <ItemsControl.ItemTemplate><DataTemplate>
-                  <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="28*"/><ColumnDefinition Width="72*"/></Grid.ColumnDefinitions>
-                    <Border Grid.ColumnSpan="2" BorderBrush="{DynamicResource GridLineBrush}" BorderThickness="0,1,0,0"/>
-                    <TextBlock Text="{Binding Name}" Style="{StaticResource Subtle}" Margin="7,4" VerticalAlignment="Center"/>
-                    <DockPanel Grid.Column="1" Margin="7,2">
-                      <Button DockPanel.Dock="Right" Content="Copy" MinHeight="22" Height="24" Padding="6,0" Margin="6,0,0,0"
-                              AutomationProperties.Name="{Binding Name, StringFormat='Copy {0}'}"
-                              Command="{Binding DataContext.CopyCommand, RelativeSource={RelativeSource AncestorType=views:WifiInfoView}}" CommandParameter="{Binding Name}"/>
-                      <WrapPanel VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Value}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,12,0"/>
-                        <TextBlock Text="{Binding Status}" FontWeight="SemiBold" Margin="0,0,10,0">
-                          <TextBlock.Style><Style TargetType="TextBlock">
-                            <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
-                            <Style.Triggers>
-                              <DataTrigger Binding="{Binding Status}" Value="Internet connected"><Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/></DataTrigger>
-                              <DataTrigger Binding="{Binding Status}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
-                            </Style.Triggers>
-                          </Style></TextBlock.Style>
-                        </TextBlock>
-                        <TextBlock Text="{Binding Extra}" TextWrapping="Wrap" Foreground="{DynamicResource AccentBrush}"/>
-                      </WrapPanel>
-                    </DockPanel>
-                  </Grid>
-                </DataTemplate></ItemsControl.ItemTemplate>
-              </ItemsControl>
+              <views:WifiTextTable Rows="{Binding Table}" AutomationProperties.Name="Network info"/>
               <TextBlock Style="{StaticResource Subtle}" Margin="7,5" Text="Avg uses replies only  ·  Replies / attempts  ·  ICMP may be filtered  ·  — unavailable"/>
             </StackPanel>
           </TabItem>
@@ -117,11 +81,11 @@
             <UniformGrid x:Name="AdapterGroups" Columns="1" TextElement.Foreground="{DynamicResource TextBrush}">
               <StackPanel Margin="12,10">
                 <TextBlock Text="Wireless link" FontWeight="SemiBold" Margin="0,0,0,6"/>
-                <ItemsControl ItemsSource="{Binding Wireless}" ItemTemplate="{StaticResource DetailRow}"/>
+                <views:WifiTextTable Rows="{Binding Wireless}" AutomationProperties.Name="Wireless details"/>
               </StackPanel>
               <StackPanel Margin="12,10">
                 <TextBlock Text="Windows adapter" FontWeight="SemiBold" Margin="0,0,0,6"/>
-                <ItemsControl ItemsSource="{Binding Adapter}" ItemTemplate="{StaticResource DetailRow}"/>
+                <views:WifiTextTable Rows="{Binding Adapter}" AutomationProperties.Name="Adapter details"/>
               </StackPanel>
             </UniformGrid>
           </TabItem>
@@ -134,7 +98,6 @@
               </TextBlock>
               <StackPanel Visibility="{Binding CanCompare, Converter={StaticResource BoolVisibility}}">
                 <DockPanel Margin="10">
-                  <Button DockPanel.Dock="Right" Content="Copy comparison" Margin="6,0,0,0" Command="{Binding CopyCommand}" CommandParameter="compare"/>
                   <TextBlock Text="Compare with" VerticalAlignment="Center" Margin="0,0,10,0"/>
                   <ComboBox ItemsSource="{Binding Alternatives}" SelectedItem="{Binding Baseline}" AutomationProperties.Name="Compare with"/>
                 </DockPanel>
@@ -148,31 +111,14 @@
                   <TextBlock Grid.Column="1" Text="{Binding Selected.Time, StringFormat='Selected · {0}'}" TextWrapping="Wrap" FontWeight="SemiBold"/>
                   <TextBlock Grid.Column="2" Text="{Binding Baseline.Time, StringFormat='Reference · {0}'}" TextWrapping="Wrap" FontWeight="SemiBold"/>
                 </Grid>
-                <ItemsControl ItemsSource="{Binding Differences}">
-                  <ItemsControl.ItemTemplate><DataTemplate>
-                    <Border Padding="10,5" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource GridLineBrush}">
-                      <Border.Style><Style TargetType="Border"><Style.Triggers>
-                        <DataTrigger Binding="{Binding Changed}" Value="True">
-                          <Setter Property="Background" Value="{DynamicResource SelectionBrush}"/>
-                          <Setter Property="TextElement.FontWeight" Value="SemiBold"/>
-                        </DataTrigger>
-                      </Style.Triggers></Style></Border.Style>
-                      <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="26*"/><ColumnDefinition Width="37*"/><ColumnDefinition Width="37*"/></Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding Name}" TextWrapping="Wrap" Margin="0,0,6,0"/>
-                        <TextBlock Grid.Column="1" Text="{Binding Selected}" TextWrapping="Wrap" Margin="0,0,6,0"/>
-                        <TextBlock Grid.Column="2" Text="{Binding Reference}" TextWrapping="Wrap"/>
-                      </Grid>
-                    </Border>
-                  </DataTemplate></ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <views:WifiTextTable Rows="{Binding Differences}" AutomationProperties.Name="Snapshot comparison" Margin="10,0,10,6"/>
               </StackPanel>
             </Grid>
           </TabItem>
           <TabItem Header="IP &amp; DHCP">
             <UniformGrid x:Name="AddressGroups" Columns="1" TextElement.Foreground="{DynamicResource TextBrush}">
-              <ItemsControl Margin="12,10" ItemsSource="{Binding Address}" ItemTemplate="{StaticResource DetailRow}"/>
-              <ItemsControl Margin="12,10" ItemsSource="{Binding Dhcp}" ItemTemplate="{StaticResource DetailRow}"/>
+              <views:WifiTextTable Margin="12,10" Rows="{Binding Address}" AutomationProperties.Name="Address details"/>
+              <views:WifiTextTable Margin="12,10" Rows="{Binding Dhcp}" AutomationProperties.Name="Dhcp details"/>
             </UniformGrid>
           </TabItem>
         </TabControl>
