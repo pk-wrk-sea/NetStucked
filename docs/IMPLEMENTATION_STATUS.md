@@ -1,5 +1,7 @@
 # Implementation status — 2026-10-09
 
+**2026-12-18 · 1.2.2 published** · [Wi-Fi text selection](WIFI_TEXT_SELECTION.md) and [verified downloads, helper and public update](GITHUB_RELEASE_1.2.2_REPORT_2026-12-18.md).
+
 **1.2.2 · 2026-12-18** — [Wi-Fi text selection](WIFI_TEXT_SELECTION.md) implemented locally on top of 1.2.1.
 
 **2026-12-18 · 1.2.1 published** · [Wi-Fi connection actions and Ping snapshots](WIFI_1.2.1.md) with Multi-Point Capture retained. [Download, helper and updater verification](GITHUB_RELEASE_1.2.1_REPORT_2026-12-18.md).
