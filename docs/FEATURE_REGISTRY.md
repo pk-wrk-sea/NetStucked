@@ -1,5 +1,7 @@
 # Feature and navigation registry
 
+**1.2.2 · Wi-Fi** — [Select and copy table text](WIFI_TEXT_SELECTION.md) in all four Connection Timeline tabs.
+
 **2026-12-18 · 1.2.1** · [Wi-Fi card connect, credential editing, copyable Info and five-second Ping history](WIFI_1.2.1.md) with Multi-Point Capture retained. [Fixture verification and open hardware checks](QA_WIFI_1.2.1.md).
 
 **2026-12-17 / 1.2.0** · User-approved [Multi-Point Capture and NAT matching](CAPTURE_1.2.0.md) with Wi-Fi restored to the v1.1.1 feature set. Local fixture checks passed. Release verification and live acceptance are tracked separately.

@@ -1,5 +1,7 @@
 # Release and versioning register
 
+**2026-12-18 · 1.2.2** — Publication authorized for [Wi-Fi selection](WIFI_TEXT_SELECTION.md). Package verification is tracked separately.
+
 **2026-12-18 · 1.2.1 published** · [Wi-Fi connection actions and Ping snapshots](WIFI_1.2.1.md) with Multi-Point Capture retained. [Download, helper and updater verification](GITHUB_RELEASE_1.2.1_REPORT_2026-12-18.md).
 
 **2026-12-18 · 1.2.1** · [Wi-Fi card connect, credential editing, copyable Info and five-second Ping history](WIFI_1.2.1.md) with Multi-Point Capture retained. [Fixture verification and open hardware checks](QA_WIFI_1.2.1.md).

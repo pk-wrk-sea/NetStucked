@@ -1,13 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using NetStucked.Core;
-using CommunityToolkit.Mvvm.Input;
 
 namespace NetStucked.Desktop.ViewModels;
 
-public sealed record WifiInfoField(string Name, string Value, string Status = "", string Extra = "")
-{
-    public string Text => string.Join(" · ", new[] { Value, Status, Extra }.Where(x => x.Length > 0));
-}
+public sealed record WifiInfoField(string Name, string Value, string Status = "", string Extra = "");
 public sealed record WifiDifference(string Name, string Selected, string Reference)
 {
     public bool Changed => Selected != Reference;
@@ -35,28 +31,6 @@ public sealed partial class WifiInfoViewModel : ObservableObject
     public bool Preview { get; }
     public WifiCard Card { get; }
     [ObservableProperty] private IReadOnlyList<WifiInfoField> _table = [];
-    [ObservableProperty] private string _copyStatus = "";
-    public string TableText => string.Join(Environment.NewLine, Table.Select(r => r.Name + "\t" + r.Text));
-    public string TimelineText => string.Join(Environment.NewLine, Steps.Select(r =>
-        $"{r.Title}\t{r.Status}\t{r.Elapsed}\t{r.Evidence}"));
-
-    [RelayCommand]
-    private void Copy(string? part)
-    {
-        string text = part switch
-        {
-            "table" => TableText,
-            "timeline" => TimelineText,
-            "all" => $"{Title}\n{Capture}\n{Summary}\n{TimelineText}\n{TableText}",
-            "compare" => $"Field\t{Selected?.Time}\t{Baseline?.Time}\n" +
-                string.Join(Environment.NewLine, Differences.Select(d => $"{d.Name}\t{d.Selected}\t{d.Reference}")),
-            _ => Table.FirstOrDefault(r => r.Name == part)?.Text ?? ""
-        };
-        if (text.Length == 0) return;
-        try { System.Windows.Clipboard.SetText(text); CopyStatus = "Copied"; }
-        catch (System.Runtime.InteropServices.ExternalException) { CopyStatus = "Clipboard busy. Try again."; }
-    }
-
     public string Title { get; }
     public string Profile { get; }
     public string ScanSummary { get; }
@@ -110,7 +84,6 @@ public sealed partial class WifiInfoViewModel : ObservableObject
         var item = value.Attempt;
         Capture = (value.Current ? "Current connection" : "Saved snapshot · " + item.Source) +
             $" · {item.Captured.ToLocalTime():dd MMM yyyy HH:mm:ss zzz}";
-        CopyStatus = "";
         Summary = item.Summary;
         var d = item.Details;
         var m = item.Measurements;

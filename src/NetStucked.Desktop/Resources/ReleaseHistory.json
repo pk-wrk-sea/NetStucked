@@ -1,5 +1,10 @@
 [
   {
+    "Version": "1.2.2",
+    "Date": "2026-12-18",
+    "Notes": "Wi-Fi Diagnostics now lets you select text and press Ctrl+C in Connection Timeline tables and Compare. Select part of a value or several rows. Removed the dedicated Copy buttons."
+  },
+  {
     "Version": "1.2.1",
     "Date": "2026-12-18",
     "Notes": "Click a Wi-Fi profile to connect. Edit supported Windows credentials, copy IP details and compare five-second gateway and Internet ping results across snapshots. Multi-Point Capture remains available."
