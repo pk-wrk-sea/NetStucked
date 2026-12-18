@@ -159,6 +159,19 @@ public sealed partial class WindowsWifiService : IWifiService, IWifiConnectionDi
     {
         using var handle = Open(); token.ThrowIfCancellationRequested(); Check(Native.WlanDeleteProfile(handle.Handle, ref adapter, profile, IntPtr.Zero)); return Task.CompletedTask;
     }, token);
+    public Task ChangePersonalKeyAsync(Guid adapter, WifiProfile profile, string password, CancellationToken token) => Mutate(async () =>
+    {
+        var snapshot = await ReadAsync(adapter, token).ConfigureAwait(false);
+        var selected = snapshot.Profiles.SingleOrDefault(p => p.Name == profile.Name);
+        if (selected is not { Personal: true, PolicyManaged: false } || !selected.MatchesConfiguration(profile))
+            throw new InvalidOperationException("This Windows profile changed or is managed. Refresh before editing.");
+        var xml = WifiProfileXml.ReplacePersonalKey(selected.Xml, password);
+        using var handle = Open();
+        token.ThrowIfCancellationRequested();
+        Check(Native.WlanSetProfile(handle.Handle, ref adapter, selected.PerUser ? 2u : 0u,
+            xml, null, true, IntPtr.Zero, out var reason), reason);
+    }, token);
+
     public Task SetEnterpriseCredentialsAsync(Guid adapter, WifiProfile profile, EnterpriseCredentials credentials, CancellationToken token) => Mutate(async () =>
     {
         var snapshot = await ReadAsync(adapter, token).ConfigureAwait(false);

@@ -12,14 +12,20 @@ namespace NetStucked.Infrastructure;
 
 public sealed partial class WindowsWifiService
 {
-    public async Task<WifiConnectionResult> ConnectWithTimelineAsync(Guid adapter, WifiProfile profile,
-        IProgress<WifiCheckpoint> progress, CancellationToken token)
+    public Task<WifiConnectionResult> ConnectWithTimelineAsync(Guid adapter, WifiProfile profile,
+        IProgress<WifiCheckpoint> progress, CancellationToken token) => RunTimelineAsync(adapter, profile, progress, false, token);
+
+    public Task<WifiConnectionResult> RecheckAsync(Guid adapter, WifiProfile profile,
+        IProgress<WifiCheckpoint> progress, CancellationToken token) => RunTimelineAsync(adapter, profile, progress, true, token);
+
+    private async Task<WifiConnectionResult> RunTimelineAsync(Guid adapter, WifiProfile profile,
+        IProgress<WifiCheckpoint> progress, bool recheck, CancellationToken token)
     {
         await _mutation.WaitAsync(token).ConfigureAwait(false);
         try
         {
             return await Task.Run(() => OperatingSystem.IsWindows()
-                ? ObserveConnectionAsync(adapter, profile, progress, token)
+                ? ObserveConnectionAsync(adapter, profile, progress, recheck, token)
                 : throw new PlatformNotSupportedException("Windows WLAN is required."), token).ConfigureAwait(false);
         }
         finally { _mutation.Release(); }
@@ -27,7 +33,7 @@ public sealed partial class WindowsWifiService
 
     [SupportedOSPlatform("windows")]
     private static async Task<WifiConnectionResult> ObserveConnectionAsync(Guid adapter, WifiProfile profile,
-        IProgress<WifiCheckpoint> progress, CancellationToken token)
+        IProgress<WifiCheckpoint> progress, bool recheck, CancellationToken token)
     {
         var timeline = new ConnectionProgress(progress);
         timeline.Set(WifiStage.Request, WifiCheckpointState.Running, "Preparing this Windows WLAN profile.");
@@ -39,6 +45,8 @@ public sealed partial class WindowsWifiService
         }
         using var handle = Open();
         bool alreadyConnected = CurrentProfile(handle.Handle, adapter) == profile.Name;
+        if (recheck && !alreadyConnected)
+            return new(false, AdapterIpConfiguration.Empty, "The selected profile is no longer connected.");
         var baseline = ReadAssignableIp(adapter);
         if (profile.Eap == "—") timeline.Set(WifiStage.Authentication, WifiCheckpointState.Skipped, "This profile does not use 802.1X.");
 
@@ -153,22 +161,36 @@ public sealed partial class WindowsWifiService
                 string detail = ip.HasUsableAddress ? "Windows still reports an address present before this attempt. A new address was not confirmed." :
                     "No usable address was observed on the selected adapter in 18 seconds.";
                 timeline.Set(WifiStage.Ip, WifiCheckpointState.Unknown, detail);
-                timeline.Set(WifiStage.Gateway, WifiCheckpointState.Skipped, "No confirmed address for a gateway test.");
+                timeline.Set(WifiStage.Gateway, WifiCheckpointState.Skipped, "No confirmed address for Ping.");
                 return new(true, ip, "Wi-Fi connected. " + detail);
             }
             timeline.Set(WifiStage.Ip, WifiCheckpointState.Passed, "Windows reports usable address configuration on this adapter.");
-            if (ip.Gateways.Count == 0)
+            var key = WifiNetworkKey.For(adapter, profile);
+            var link = VerifiedLink(handle.Handle, key);
+            WifiLinkInfo? sample;
+            try { sample = ReadDetails(key, token); }
+            catch (Exception e) when (e is NetworkInformationException or InvalidOperationException or System.ComponentModel.Win32Exception
+                or UnauthorizedAccessException or NotSupportedException) { sample = null; }
+            if (sample is not null && (link is not { } before ||
+                VerifiedLink(handle.Handle, key) is not { } after || !before.Bssid.SequenceEqual(after.Bssid) ||
+                ReadAssignableIp(adapter).Identity != ip.Identity)) sample = null;
+            bool Stable() => !DrainAudit(observations.Reader, timeline) && link is { } initial &&
+                VerifiedLink(handle.Handle, key) is { } now && initial.Bssid.SequenceEqual(now.Bssid) &&
+                ReadAssignableIp(adapter).Identity == ip.Identity;
+            var measurements = await WifiLatency.CheckAsync(ip, Stable, round =>
+                timeline.Set(WifiStage.Gateway, WifiCheckpointState.Running,
+                    $"Ping · {round} / 5 s · Gateway, google.com and 1.1.1.1", string.Join(", ", ip.Addresses)), token);
+            if (measurements is null)
             {
-                timeline.Set(WifiStage.Gateway, WifiCheckpointState.Skipped, "Windows reports no gateway on this adapter.");
-                return new(true, ip, "Wi-Fi connected and IP assigned. No gateway was configured.");
+                const string changed = "Wi-Fi path changed or could not be verified. Ping results discarded.";
+                timeline.Set(WifiStage.Gateway, WifiCheckpointState.Unknown, changed);
+                return new(true, ip, changed) { Sample = sample, CapturedAtIp = true };
             }
-            timeline.Set(WifiStage.Gateway, WifiCheckpointState.Running, "Checking the configured gateway through this Wi-Fi adapter.");
-            var context = new WifiSnapshot(DateTimeOffset.Now, new(adapter, "", "Connected"), [], [], profile.Name, profile.Ssid, null, ip);
-            var gateway = (await new WifiServiceTests().RunAsync(context, new() { TimeoutMs = 1800 }, token).ConfigureAwait(false)).Single();
-            var gatewayState = gateway.Status == "PASS" ? WifiCheckpointState.Passed : WifiCheckpointState.Unknown;
-            timeline.Set(WifiStage.Gateway, gatewayState, gateway.Target + " · " + gateway.Message);
-            return new(true, ip, gatewayState == WifiCheckpointState.Passed ? "Wi-Fi connected, IP assigned, and gateway replied." :
-                "Wi-Fi connected and IP assigned. Gateway reachability was not confirmed.");
+            string message = $"{measurements.Status} · Gateway {measurements.Gateway} · Google {measurements.Google} · 1.1.1.1 {measurements.Cloudflare}";
+            timeline.Set(WifiStage.Gateway, measurements.Google.Replies > 0 && measurements.Cloudflare.Replies > 0 &&
+                measurements.Gateway.Replies > 0 ? WifiCheckpointState.Passed : WifiCheckpointState.Unknown, message);
+            return new(true, ip, "Wi-Fi connected · IP assigned · " + measurements.Status)
+                { Measurements = measurements, Sample = sample, CapturedAtIp = true };
         }
         finally
         {
@@ -279,10 +301,10 @@ public sealed partial class WindowsWifiService
         private readonly Dictionary<WifiStage, WifiCheckpointState> _states = [];
         private readonly Stopwatch _watch = Stopwatch.StartNew();
 
-        public void Set(WifiStage stage, WifiCheckpointState state, string evidence)
+        public void Set(WifiStage stage, WifiCheckpointState state, string evidence, string? address = null)
         {
             _states[stage] = state;
-            progress.Report(new(stage, state, _watch.Elapsed, evidence));
+            progress.Report(new(stage, state, _watch.Elapsed, evidence) { Address = address });
         }
 
         public void ApplyEvent(uint code, uint reason)

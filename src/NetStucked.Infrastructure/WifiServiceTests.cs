@@ -85,7 +85,7 @@ public sealed class WifiServiceTests : IWifiServiceTests
         }
         catch { socket.Dispose(); throw; }
     }
-    private static async Task<Socket> ConnectSocketAsync(IReadOnlyList<IPAddress> addresses, int port, AdapterIpConfiguration ip, CancellationToken token)
+    internal static async Task<Socket> ConnectSocketAsync(IReadOnlyList<IPAddress> addresses, int port, AdapterIpConfiguration ip, CancellationToken token)
     {
         Exception? error = null;
         foreach (var address in addresses.Take(8))
@@ -97,7 +97,7 @@ public sealed class WifiServiceTests : IWifiServiceTests
         }
         throw new IOException("No reachable resolved address through the selected adapter.", error);
     }
-    private static async Task<IReadOnlyList<IPAddress>> ResolveAsync(string host, AdapterIpConfiguration ip, CancellationToken token)
+    internal static async Task<IReadOnlyList<IPAddress>> ResolveAsync(string host, AdapterIpConfiguration ip, CancellationToken token)
     {
         if (IPAddress.TryParse(host, out var direct)) return [direct];
         Exception? error = null;
@@ -117,7 +117,7 @@ public sealed class WifiServiceTests : IWifiServiceTests
         }
         throw new IOException("Selected adapter DNS resolution failed; global DNS fallback is disabled.", error);
     }
-    private static Task<double> SourcePingAsync(IPAddress source, IPAddress destination, int timeout, CancellationToken token) => Task.Run(() =>
+    internal static Task<double> SourcePingAsync(IPAddress source, IPAddress destination, int timeout, CancellationToken token) => Task.Run(() =>
     {
         token.ThrowIfCancellationRequested();
         bool ipv6 = destination.AddressFamily == AddressFamily.InterNetworkV6;
