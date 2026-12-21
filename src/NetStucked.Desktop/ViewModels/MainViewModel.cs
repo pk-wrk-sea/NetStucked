@@ -93,14 +93,18 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _pageTitle = "Live Ping";
     [ObservableProperty] private string _pageSubtitle = "Ping multiple hosts or subnets and monitor response in real time";
     [ObservableProperty] private string _selectedPage = "Live Ping";
+    private readonly Lazy<RemoteDiagnosticsViewModel> _remote;
+    public bool HasRemoteJobs => _remote.IsValueCreated && _remote.Value.HasJobs;
+    private Task StopRemote(bool shutdown) => _remote.IsValueCreated ? _remote.Value.StopAsync(shutdown) : Task.CompletedTask;
     public CaptureViewModel Capture { get; } = new();
     public OperationsDashboardViewModel Operations { get; }
     public string Version => Updates.CurrentVersion;
-    public MainViewModel(LivePingViewModel ping, TracerouteWorkspaceViewModel trace, PortTestViewModel port, UpdatesViewModel updates, AppearanceViewModel appearance, DnsResolverViewModel dns, SubnetCalculatorViewModel subnet, MacCheckerViewModel mac, Lazy<UrlCheckerViewModel> url, Lazy<MonitoringViewModel> monitoring, Lazy<ConfigCollectorViewModel> collector, Lazy<Services.EngineeringContext> engineering, Lazy<DashboardViewModel> dashboard, Lazy<InventoryViewModel> inventory, Lazy<TopologyViewModel> topology, Lazy<AdvisoryPlannerViewModel> planner, Lazy<IpsCoverageViewModel> coverage, Lazy<WifiProfilesViewModel> wifi, Infrastructure.WifiHistory wifiHistory)
+    public MainViewModel(LivePingViewModel ping, TracerouteWorkspaceViewModel trace, PortTestViewModel port, UpdatesViewModel updates, AppearanceViewModel appearance, DnsResolverViewModel dns, SubnetCalculatorViewModel subnet, MacCheckerViewModel mac, Lazy<UrlCheckerViewModel> url, Lazy<MonitoringViewModel> monitoring, Lazy<ConfigCollectorViewModel> collector, Lazy<Services.EngineeringContext> engineering, Lazy<DashboardViewModel> dashboard, Lazy<InventoryViewModel> inventory, Lazy<TopologyViewModel> topology, Lazy<AdvisoryPlannerViewModel> planner, Lazy<IpsCoverageViewModel> coverage, Lazy<WifiProfilesViewModel> wifi, Infrastructure.WifiHistory wifiHistory, Lazy<RemoteDiagnosticsViewModel> remote)
     {
         Ping = ping; TraceWorkspace = trace; Port = port; Updates = updates; Appearance = appearance; _currentPage = ping; _sidebarExpanded = ping.Store.Preferences.SidebarExpanded;
         Dns = dns; Subnet = subnet; Mac = mac; _url = url; _monitoring = monitoring; _collector = collector;
         _wifi = wifi;
+        _remote = remote;
         _wifiHistory = wifiHistory;
         _engineering = engineering; _dashboard = dashboard; _inventory = inventory; _topology = topology; _planner = planner; _coverage = coverage;
         Operations = new(this);
@@ -109,7 +113,7 @@ public partial class MainViewModel : ObservableObject
         Ping.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Ping.IsActive)) OnPropertyChanged(nameof(IsPingActive)); };
         TraceWorkspace.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(TraceWorkspace.IsActive)) OnPropertyChanged(nameof(IsTraceActive)); };
         Port.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Port.IsActive)) OnPropertyChanged(nameof(IsPortActive)); };
-        _activity = new DispatcherTimer(TimeSpan.FromMilliseconds(150), DispatcherPriority.Background, (_, _) => { Ping.UpdateState(); TraceWorkspace.UpdateStates(); Port.UpdateState(); if (_windowPresentationActive && SelectedPage == "Dashboard") Operations.Refresh(); }, Dispatcher.CurrentDispatcher);
+        _activity = new DispatcherTimer(TimeSpan.FromMilliseconds(150), DispatcherPriority.Background, (_, _) => { Ping.UpdateState(); TraceWorkspace.UpdateStates(); Port.UpdateState(); if (HasRemoteJobs) _remote.Value.Tick(); if (_windowPresentationActive && SelectedPage == "Dashboard") Operations.Refresh(); }, Dispatcher.CurrentDispatcher);
         _activity.Start();
     }
     [RelayCommand]
@@ -127,6 +131,7 @@ public partial class MainViewModel : ObservableObject
             "Subnet Calculator" => Subnet,
             "MAC Checker" => Mac,
             "Multi-Point Capture" => Capture,
+            "Remote Diagnostics" => _remote.Value,
             "Wi-Fi Diagnostics" => _wifi.Value,
             "Updates" => Updates,
             "Settings" => Appearance,
@@ -137,10 +142,11 @@ public partial class MainViewModel : ObservableObject
         UpdatePresentation();
         if (page == "Config Collector") PageSubtitle = "Import devices, verify Data / Ping / Auth, then collect read-only Cisco configurations";
         if (page == "Dashboard") { PageSubtitle = "Current diagnostics and observed results"; Operations.Refresh(true); }
+        if (page == "Remote Diagnostics") PageSubtitle = "Cisco devices and persistent SSH sessions";
         if (page == "Wi-Fi Diagnostics") { PageSubtitle = "Windows Wi-Fi profiles and connection checkpoints"; _wifi.Value.Activate(); }
         if (page == "CVE Checker | IPS") PageSubtitle = "Import VA reports and compare IPS signature coverage from Palo Alto and Check Point sources";
     }
-    public async Task ShutdownAsync() { _activity.Stop(); await Task.WhenAll(Ping.DisposeAsync().AsTask(), TraceWorkspace.DisposeAsync().AsTask(), Port.DisposeAsync().AsTask(), Updates.DisposeAsync().AsTask(), Dns.DisposeAsync().AsTask(), Mac.DisposeAsync().AsTask(), StopWifiAsync(), _wifiHistory.StopAsync(), StopLegacyAsync()); await Ping.Store.SaveAsync(); }
+    public async Task ShutdownAsync() { _activity.Stop(); await Task.WhenAll(Ping.DisposeAsync().AsTask(), TraceWorkspace.DisposeAsync().AsTask(), Port.DisposeAsync().AsTask(), Updates.DisposeAsync().AsTask(), Dns.DisposeAsync().AsTask(), Mac.DisposeAsync().AsTask(), StopRemote(true), StopWifiAsync(), _wifiHistory.StopAsync(), StopLegacyAsync()); await Ping.Store.SaveAsync(); }
     private Task StopWifiAsync() => _wifi.IsValueCreated ? _wifi.Value.StopAsync() : Task.CompletedTask;
     private async Task StopLegacyAsync()
     {
@@ -155,7 +161,7 @@ public partial class MainViewModel : ObservableObject
         if (TraceWorkspace.RemoveSessionCommand.ExecutionTask is { } closing) await closing;
         await Task.WhenAll(Ping.StopForUpdateAsync(), Port.StopForUpdateAsync(), Task.WhenAll(TraceWorkspace.Sessions.ToArray().Select(s => s.StopForUpdateAsync())));
         await TraceWorkspace.StopMetadataAsync();
-        await Task.WhenAll(Dns.StopForUpdateAsync(), Mac.StopForUpdateAsync(), StopWifiAsync(), StopLegacyAsync());
+        await Task.WhenAll(Dns.StopForUpdateAsync(), Mac.StopForUpdateAsync(), StopRemote(false), StopWifiAsync(), StopLegacyAsync());
         Ping.Store.Preferences.TraceTarget = Trace.Target;
         await Ping.Store.SaveAsync();
     }

@@ -12,12 +12,17 @@ $files = @(Get-ChildItem -LiteralPath $candidate -Recurse -File)
 $forbidden = @($files | Where-Object {
     $relative = [IO.Path]::GetRelativePath($candidate, $_.FullName)
     $relative -match '(^|[\\/])CollectorRuntime([\\/]|$)' -or
-    $_.Name -match '^(python.*\.exe|Tmds\.Ssh\.dll|Renci\.SshNet\.dll|WebView2Loader\.dll|Microsoft\.Web\.WebView2\..*\.dll)$' -or
+    $_.Name -match '^(python.*\.exe|Tmds\.Ssh\.dll|WebView2Loader\.dll|Microsoft\.Web\.WebView2\..*\.dll)$' -or
     $_.Extension -in @('.py','.pyc','.pyo')
 })
 if ($forbidden.Count) { throw ('Retired runtime files remain: ' + (($forbidden | Select-Object -ExpandProperty Name) -join ', ')) }
 $deps = Get-Content -LiteralPath (Join-Path $candidate 'NetStucked.deps.json') -Raw | ConvertFrom-Json
-if ($deps.libraries.PSObject.Properties.Name | Where-Object { $_ -match '^(Tmds\.Ssh|SSH\.NET|Microsoft\.Web\.WebView2)/' }) { throw 'Retired production dependency remains in the runtime graph.' }
+if ($deps.libraries.PSObject.Properties.Name | Where-Object { $_ -match '^(Tmds\.Ssh|Microsoft\.Web\.WebView2)/' }) { throw 'Retired production dependency remains in the runtime graph.' }
+$ssh = @($deps.libraries.PSObject.Properties.Name | Where-Object { $_ -match '^SSH\.NET/' })
+if ($ssh.Count -ne 1 -or $ssh[0] -ne 'SSH.NET/2026.0.0') { throw 'Unexpected Remote Diagnostics SSH dependency.' }
+foreach ($name in 'Renci.SshNet.dll','BouncyCastle.Cryptography.dll','Resources/ThirdParty/SSH.NET-LICENSE.txt','Resources/ThirdParty/BouncyCastle-LICENSE.txt') {
+    if (!(Test-Path -LiteralPath (Join-Path $candidate $name) -PathType Leaf)) { throw "Missing remote dependency: $name" }
+}
 foreach ($name in 'index.html','pcap.js','nat.js','app.js','capture.css') {
     $path = Join-Path $candidate "Capture/$name"
     $source = Join-Path $repoRoot "src/NetStucked.Desktop/Capture/$name"
@@ -34,4 +39,4 @@ $manifest = [ordered]@{
     Entries = @($files | Sort-Object FullName | ForEach-Object { [ordered]@{ Path=[IO.Path]::GetRelativePath($candidate,$_.FullName).Replace('\','/'); Bytes=$_.Length; Sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() } })
 }
 if ($ManifestPath) { $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $ManifestPath -Encoding utf8 }
-Write-Output "PASS $version product payload: $($manifest.Files) files, $($manifest.Bytes) bytes; no retired Python/SSH/WebView2 runtime."
+Write-Output "PASS $version product payload: $($manifest.Files) files, $($manifest.Bytes) bytes; Remote SSH.NET present, no retired runtimes."

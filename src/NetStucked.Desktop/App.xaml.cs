@@ -96,6 +96,10 @@ public partial class App : Application
         services.AddSingleton<IWifiCredentialVault, WindowsWifiCredentialVault>();
         services.AddSingleton<IWifiAccountDialogs, WifiAccountDialogs>();
         services.AddSingleton<WifiProfilesViewModel>();
+        services.AddSingleton<RemoteProfileStore>();
+        services.AddSingleton<IRemoteTransport, RemoteSsh>();
+        services.AddSingleton<RemoteDiagnosticsViewModel>();
+        services.AddSingleton(sp => new Lazy<RemoteDiagnosticsViewModel>(sp.GetRequiredService<RemoteDiagnosticsViewModel>));
         services.AddSingleton(sp => new Lazy<WifiProfilesViewModel>(sp.GetRequiredService<WifiProfilesViewModel>));
         services.AddSingleton<MacCheckerViewModel>(); services.AddSingleton<UrlCheckerViewModel>();
         services.AddSingleton<MultiTargetPortService>();

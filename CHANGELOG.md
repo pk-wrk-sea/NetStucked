@@ -1,5 +1,7 @@
 # Changelog
 
+**2026-12-21 · 1.3.0** · User approved [Remote Diagnostics](docs/REMOTE_DIAGNOSTICS_1.3.0.md) and publication. Device Manager, persistent SSH Ping and Traceroute, session controls and per-hop route history. Loopback QA passed. Hardware acceptance remains open.
+
 **2026-12-18 · 1.2.2 published** · [Wi-Fi text selection](docs/WIFI_TEXT_SELECTION.md) and [verified downloads, helper and public update](docs/GITHUB_RELEASE_1.2.2_REPORT_2026-12-18.md).
 
 **1.2.2 · Wi-Fi Diagnostics** — Select text in a Connection Timeline table and press Ctrl+C. Removed the dedicated Copy buttons, including those in Compare.
