@@ -1,5 +1,7 @@
 # NetStucked engineering rules
 
+**2026-12-21 · 1.3.0** · User approved [Remote Diagnostics](docs/REMOTE_DIAGNOSTICS_1.3.0.md) and publication. Device Manager, persistent SSH Ping and Traceroute, session controls and per-hop route history. Loopback QA passed. Hardware acceptance remains open.
+
 - On 2026-12-18 the user approved publication of [Connection Timeline text selection](docs/WIFI_TEXT_SELECTION.md) as 1.2.2. Preserve prior releases, user data and installation identity. Verify the exact package, helper and public updater using isolated fixtures. Never execute Setup here.
 
 - On 2026-12-18 the user approved [Wi-Fi quick connect and measurements](docs/WIFI_1.2.1.md) and chose publication of 1.2.1 as Latest with Multi-Point Capture retained. Preserve prior releases and user data. Use isolated fixtures and exact package and public updater verification. Never execute Setup here.

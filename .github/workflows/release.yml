@@ -105,6 +105,12 @@ jobs:
             dotnet (Join-Path $qa NetStucked.WindowsQa.dll) --wifi-profiles-check artifacts/release/wifi-profiles-qa
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+          if ([Version]$env:APP_VERSION -ge [Version]'1.3.0') {
+            python -m pip install --disable-pip-version-check paramiko==4.0.0
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            dotnet (Join-Path $qa NetStucked.WindowsQa.dll) --remote-check artifacts/release/remote-qa
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
           & ./scripts/SmokePublished.ps1 -PublishDirectory artifacts/release/publish
           if ([Version]$env:APP_VERSION -ge [Version]'0.8.0') {
             dotnet (Join-Path $qa NetStucked.WindowsQa.dll) --native-monitor-check artifacts/release/native-monitor-qa artifacts/release/publish/NetStucked.exe
@@ -203,6 +209,7 @@ jobs:
             artifacts/release/window-ux-qa
             artifacts/release/layout102-qa
             artifacts/release/wifi-profiles-qa
+            artifacts/release/remote-qa
             artifacts/release/ips-coverage-qa
             artifacts/release/native-monitor-qa
             artifacts/release/collector-cisco-ssh-qa

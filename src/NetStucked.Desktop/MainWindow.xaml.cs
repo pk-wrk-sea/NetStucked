@@ -85,6 +85,7 @@ public partial class MainWindow : Window
         var active = new List<string>();
         if (vm.IsPingActive) active.Add("Live Ping");
         if (vm.IsTraceActive) active.Add("Traceroute");
+        if (vm.HasRemoteJobs) active.Add("Remote SSH sessions");
         if (vm.IsPortActive) active.Add("Port Test");
         if (vm.Dns.IsRunning) active.Add("DNS Resolver");
         if (vm.Mac.IsRunning) active.Add("MAC Checker");

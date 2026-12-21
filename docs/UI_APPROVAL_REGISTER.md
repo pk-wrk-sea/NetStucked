@@ -1,5 +1,7 @@
 # UI approval register
 
+**2026-12-21 · 1.3.0** · User approved [Remote Diagnostics](REMOTE_DIAGNOSTICS_1.3.0.md) and publication. Device Manager, persistent SSH Ping and Traceroute, session controls and per-hop route history. Loopback QA passed. Hardware acceptance remains open.
+
 **2026-12-18 · 1.2.2 Wi-Fi revision** — User requested mouse selection in Connection Timeline and removal of all dedicated copy buttons. [Scope and verification](WIFI_TEXT_SELECTION.md).
 
 **2026-12-18 · 1.2.1** · [Wi-Fi card connect, credential editing, copyable Info and five-second Ping history](WIFI_1.2.1.md) with Multi-Point Capture retained. [Fixture verification and open hardware checks](QA_WIFI_1.2.1.md).

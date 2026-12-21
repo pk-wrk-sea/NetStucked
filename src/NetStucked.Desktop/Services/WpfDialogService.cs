@@ -11,6 +11,8 @@ namespace NetStucked.Desktop.Services;
 
 public sealed partial class WpfDialogService : IDesktopDialogs
 {
+    public bool ConfirmRemote(string title, string message) => MessageBox.Show(Application.Current.MainWindow,
+        message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
     public bool Confirm(string title, string message) => MessageBox.Show(Application.Current.MainWindow, message, title, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
 
     public async Task<string?> LoadTargetsAsync()

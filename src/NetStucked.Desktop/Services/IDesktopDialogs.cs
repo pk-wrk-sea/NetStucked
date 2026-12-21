@@ -15,6 +15,7 @@ public interface IDesktopDialogs
     string? AskPortTemplateName(string suggested) => AskTemplateName(suggested);
     bool ConfirmTemplateDeletion(string name) => false;
     bool Confirm(string title, string message) => false;
+    bool ConfirmRemote(string title, string message) => Confirm(title, message);
     HopDescriptionEdit? EditHopDescriptions(string text, bool wan) => null;
     string? EditPortTemplate(string name, string numbers) => null;
 }
